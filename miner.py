@@ -60,140 +60,69 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def evidence_github(market):
-    q = market["question"]
-    repo = None
-    m = re.search(r"(github\.com/)?([\w.-]+/[\w.-]+)", q)
-    if "huggingface/transformers" in q.lower():
-        repo = "huggingface/transformers"
-    elif m and "/" in m.group(2):
-        repo = m.group(2)
-    if not repo:
-        return []
-    http = Http()
-    try:
-        rows, _, _ = http.json("GET", "https://api.github.com/repos/%s/releases?per_page=8" % repo,
-                               {"Accept": "application/vnd.github+json"}, timeout=25, retries=1)
-    except Exception as exc:
-        log("GitHub releases unavailable for %s: %s" % (repo, exc))
-        return []
-    required = re.search(r"(?:tagged\s+)?v?(\d+)\.(\d+)\.(\d+)\s+or\s+later", q, re.I)
-    need = tuple(int(x) for x in required.groups()) if required else None
-    excludes_pre = "not pre-release" in q.lower() or "not pre release" in q.lower()
-    best = None
-    for rel in rows if isinstance(rows, list) else []:
-        if rel.get("draft"):
-            continue
-        if excludes_pre and rel.get("prerelease"):
-            continue
-        tag = rel.get("tag_name") or ""
-        vm = re.match(r"v?(\d+)\.(\d+)\.(\d+)", tag)
-        if not vm:
-            continue
-        ver = tuple(int(x) for x in vm.groups())
-        published = parse_ts(rel.get("published_at"))
-        if not published:
-            continue
-        if best is None or ver > best[0]:
-            best = (ver, tag, published, bool(rel.get("prerelease")))
-    if not best:
-        return []
-    ver, tag, published, pre = best
-    side = "YES" if (need and ver >= need) else "NO"
-    quote = ("GitHub Releases API for %s, read %s: highest non-draft%s release is tag_name \"%s\", "
-             "prerelease=%s, published_at %s."
-             % (repo, iso(utcnow()), " non-prerelease" if excludes_pre else "", tag,
-                str(pre).lower(), iso(published)))
-    return [{
-        "kind": "github_release",
-        "url": "https://github.com/%s/releases" % repo,
-        "source": "GitHub Releases API for %s" % repo,
-        "published": iso(published),
-        "quote": quote,
-        "side": side,
-        "claim": ("Highest %s release tag is %s at %s%s." %
-                  (repo, tag, iso(published),
-                   ", below the v%d.%d.%d the question requires" % need if need and ver < need else "")),
-        "rank": 0,
-    }]
+def evidence_generic(market, max_sources=3):
+    """Pull dated, numeric lines from the market's own dataSources.
 
-
-DATE_RE = re.compile(
-    r"\b(20\d{2}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?"
-    r"|\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d{2}"
-    r"|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+20\d{2})\b")
-
-
-def evidence_rss(market, max_items=2):
-    """Keyless dated search: Google News RSS for the market's subject terms.
-
-    Used when the market's own dataSources are JavaScript-only (sports leagues, racing).
+    The line must share at least two subject nouns with the question and must not be a
+    season-summary sentence: those repeat what the forecaster already knows.
     """
     q = market["question"]
-    terms = [w for w in tokens(q) if not w.isdigit()][:8]
-    if len(terms) < 3:
-        return []
-    url = ("https://news.google.com/rss/search?q=" + urllib.parse.quote(" ".join(terms)) +
-           "&hl=en-US&gl=US&ceid=US:en")
-    try:
-        status, body, _ = Http().request("GET", url, timeout=25, retries=1)
-    except Exception as exc:
-        log("RSS unavailable: %s" % exc)
-        return []
-    raw = body.decode("utf-8", "replace")
-    cutoff = market.get("_cutoff")
-    items = []
-    for block in re.findall(r"<item>(.*?)</item>", raw, re.S)[:15]:
-        title = re.search(r"<title>(.*?)</title>", block, re.S)
-        link = re.search(r"<link>(.*?)</link>", block, re.S)
-        pub = re.search(r"<pubDate>(.*?)</pubDate>", block, re.S)
-        if not (title and link and pub):
-            continue
-        published = parse_ts(pub.group(1))
-        if not published or (cutoff and published > cutoff):
-            continue
-        if cutoff and (cutoff - published).days > 45:
-            continue  # stale: not evidence about this week's event
-        headline = htmlmod.unescape(re.sub(r"<.*?>", "", title.group(1))).strip()
-        link_url = htmlmod.unescape(link.group(1)).strip()
-        if not headline or not link_url:
-            continue
-        items.append((published, headline, link_url))
-    items.sort(key=lambda r: r[0], reverse=True)
+    sal = set(tokens(q))
     out = []
-    seen = set()
-    for published, headline, link_url in items:
-        key = re.sub(r"[^a-z0-9]", "", headline.lower())[:40]
-        if key in seen:
+    closes = parse_ts(market.get("closesAt")) or market.get("_cutoff")
+    day_month = closes.strftime("%B %-d").lower() if closes and os.name != "nt" else None
+    for url in (market.get("dataSources") or [])[:max_sources]:
+        page = fetch_page(url)
+        if not page.get("text"):
             continue
-        seen.add(key)
-        overlap = len(set(tokens(q)) & set(tokens(headline)))
-        if overlap < 3:
-            continue  # a two-word match pulls in unrelated stories
-        detail = ""
-        page = fetch_page(link_url, timeout=18)
-        if page.get("text"):
-            for line in re.split(r"(?<=[.!?])\s+", page["text"]):
-                if 60 <= len(line) <= 400 and re.search(r"\d", line) and \
-                        len(set(tokens(q)) & set(tokens(line))) >= 2:
-                    detail = re.sub(r"\s+", " ", line).strip()
-                    break
-        quote = ("%s (published %s)." % (headline, iso(published)))
-        if detail:
-            quote += " Reported detail: \"%s\"" % detail
-        out.append({
-            "kind": "news_item",
-            "url": link_url,
-            "source": "news report: %s" % headline[:110],
-            "published": iso(published),
-            "quote": quote,
-            "side": "YES",
-            "claim": headline,
-            "rank": overlap,
-        })
-        if len(out) >= max_items:
-            break
-    return out
+        for block in re.split(r"(?<=[.!?])\s+|\n+", page["text"]):
+            line = re.sub(r"\s+", " ", block).strip()
+            if len(line) < 60 or len(line) > 480:
+                continue
+            if SEASON_SUMMARY.search(line):
+                continue
+            date = DATE_RE.search(line)
+            if not date or not re.search(r"\d", line):
+                continue
+            overlap = len(sal & set(tokens(line)))
+            if overlap < 2:
+                continue
+            published = parse_ts(date.group(0))
+            if not published:
+                continue
+            rank = overlap
+            if day_month and day_month in line.lower():
+                rank += 4
+            out.append({
+                "kind": "page_line",
+                "url": url,
+                "source": (page.get("title") or urllib.parse.urlparse(url).netloc)[:120],
+                "published": iso(published),
+                "quote": line,
+                "side": "YES",
+                "claim": line[:300],
+                "rank": rank,
+                "page_title": page.get("title"),
+            })
+    out.sort(key=lambda e: e.get("rank", 0), reverse=True)
+    return out[:2]
 
 
-SEASON_SUMMARY = re.compile(r"season (?:started|began|will end|ends)|world cup (?:season|calendar) (?:started|began)", re.I)
+def gather_evidence(market):
+    pool = []
+    for fn in (evidence_nws, evidence_openmeteo, evidence_github, evidence_generic, evidence_rss):
+        try:
+            pool.extend(fn(market))
+        except Exception as exc:
+            log("evidence %s failed: %s" % (fn.__name__, exc))
+    cutoff = market.get("_cutoff")
+    keep = []
+    for ev in pool:
+        pub = parse_ts(ev.get("published"))
+        if not pub or not cutoff or pub > cutoff:
+            continue
+        keep.append(ev)
+    return keep
+
+
+# --------------------------------------------------------------------------- novelty gate
