@@ -60,103 +60,140 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def evidence_nws(market):
+def evidence_github(market):
     q = market["question"]
-    station = next((k for k in NWS_STATIONS if k.replace(" ", "")[:4] in q.upper().replace(" ", "")),
-                   None)
-    if not station:
+    repo = None
+    m = re.search(r"(github\.com/)?([\w.-]+/[\w.-]+)", q)
+    if "huggingface/transformers" in q.lower():
+        repo = "huggingface/transformers"
+    elif m and "/" in m.group(2):
+        repo = m.group(2)
+    if not repo:
         return []
-    lat, lon = NWS_STATIONS[station]
     http = Http()
-    headers = {"Accept": "application/geo+json"}
     try:
-        points, _, _ = http.json("GET", "https://api.weather.gov/points/%.4f,%.4f" % (lat, lon),
-                                 headers, timeout=25, retries=1)
-        hourly_url = points["properties"]["forecastHourly"]
-        data, _, _ = http.json("GET", hourly_url, headers, timeout=25, retries=1)
+        rows, _, _ = http.json("GET", "https://api.github.com/repos/%s/releases?per_page=8" % repo,
+                               {"Accept": "application/vnd.github+json"}, timeout=25, retries=1)
     except Exception as exc:
-        log("NWS unavailable for %s: %s" % (station, exc))
+        log("GitHub releases unavailable for %s: %s" % (repo, exc))
         return []
-    target = question_target_time(q)
-    threshold, unit, direction = question_temperature(q)
-    if not target or threshold is None:
-        return []
-    out = []
-    periods = []
-    for period in data.get("properties", {}).get("periods", []):
-        start = parse_ts(period.get("startTime"))
-        if not start or abs((start - target).total_seconds()) > 6 * 3600:
-            continue
-        periods.append((abs((start - target).total_seconds()), period, start))
-    periods.sort(key=lambda row: row[0])
-    for _, period, start in periods[:1]:
-        temp = period.get("temperature")
-        if temp is None:
-            continue
-        temp_f = int(round(temp)) if period.get("temperatureUnit") == "F" else int(round(temp * 9 / 5 + 32))
-        quote = ("NWS hourly forecast for %s at %s: temperature %s°%s, short forecast \"%s\", "
-                 "forecast issued for that hour and read on %s."
-                 % (station, iso(start), temp, period.get("temperatureUnit", "F"),
-                    (period.get("shortForecast") or "").strip(), iso(utcnow())))
-        hit = temp_f >= threshold if direction == "GE" else temp_f <= threshold
-        out.append({
-            "kind": "nws_hourly",
-            "url": hourly_url,
-            "source": "US National Weather Service api.weather.gov hourly forecast",
-            "published": iso(utcnow()),
-            "valid_at": iso(start),
-            "quote": quote,
-            "side": "YES" if hit else "NO",
-            "claim": "NWS hourly forecast for %s at %s is %d°F (threshold %d°F, direction %s)."
-                     % (station, iso(start), temp_f, threshold, direction),
-            "rank": abs(temp_f - threshold),
-        })
-    return out[:2]
-
-
-def evidence_openmeteo(market):
-    """Non-US stations (RJTT and others): open-meteo hourly forecast is global and keyless."""
-    q = market["question"]
-    station = next((k for k in NWS_STATIONS if k.replace(" ", "")[:4] in q.upper().replace(" ", "")), None)
-    if not station:
-        return []
-    lat, lon = NWS_STATIONS[station]
-    target = question_target_time(q)
-    threshold, unit, direction = question_temperature(q)
-    if not target or threshold is None:
-        return []
-    url = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-           "&hourly=temperature_2m&forecast_days=16&timezone=UTC" % (lat, lon))
-    try:
-        data, _, _ = Http().json("GET", url, timeout=25, retries=1)
-    except Exception as exc:
-        log("open-meteo unavailable for %s: %s" % (station, exc))
-        return []
-    times = (data.get("hourly") or {}).get("time") or []
-    temps = (data.get("hourly") or {}).get("temperature_2m") or []
+    required = re.search(r"(?:tagged\s+)?v?(\d+)\.(\d+)\.(\d+)\s+or\s+later", q, re.I)
+    need = tuple(int(x) for x in required.groups()) if required else None
+    excludes_pre = "not pre-release" in q.lower() or "not pre release" in q.lower()
     best = None
-    for ts, temp in zip(times, temps):
-        start = parse_ts(ts)
-        if not start or temp is None:
+    for rel in rows if isinstance(rows, list) else []:
+        if rel.get("draft"):
             continue
-        delta = abs((start - target).total_seconds())
-        if delta <= 6 * 3600 and (best is None or delta < best[0]):
-            best = (delta, start, float(temp))
+        if excludes_pre and rel.get("prerelease"):
+            continue
+        tag = rel.get("tag_name") or ""
+        vm = re.match(r"v?(\d+)\.(\d+)\.(\d+)", tag)
+        if not vm:
+            continue
+        ver = tuple(int(x) for x in vm.groups())
+        published = parse_ts(rel.get("published_at"))
+        if not published:
+            continue
+        if best is None or ver > best[0]:
+            best = (ver, tag, published, bool(rel.get("prerelease")))
     if not best:
         return []
-    _, start, temp_c = best
-    temp_f = round(temp_c * 9 / 5 + 32)
-    hit = temp_f >= threshold if direction == "GE" else temp_f <= threshold
+    ver, tag, published, pre = best
+    side = "YES" if (need and ver >= need) else "NO"
+    quote = ("GitHub Releases API for %s, read %s: highest non-draft%s release is tag_name \"%s\", "
+             "prerelease=%s, published_at %s."
+             % (repo, iso(utcnow()), " non-prerelease" if excludes_pre else "", tag,
+                str(pre).lower(), iso(published)))
     return [{
-        "kind": "openmeteo_hourly",
-        "url": url,
-        "source": "open-meteo.com hourly forecast (ECMWF/ICON blend) for %s" % station,
-        "published": iso(utcnow()),
-        "valid_at": iso(start),
-        "quote": ("open-meteo hourly forecast for %s at %s: temperature_2m = %.1f°C (%.0f°F); "
-                  "forecast read on %s." % (station, iso(start), temp_c, temp_f, iso(utcnow()))),
-        "side": "YES" if hit else "NO",
-        "claim": "Forecast for %s at %s is %.1f°C (%.0f°F) against a %d°F threshold (%s)."
-                 % (station, iso(start), temp_c, temp_f, threshold, direction),
-        "rank": abs(temp_f - threshold),
+        "kind": "github_release",
+        "url": "https://github.com/%s/releases" % repo,
+        "source": "GitHub Releases API for %s" % repo,
+        "published": iso(published),
+        "quote": quote,
+        "side": side,
+        "claim": ("Highest %s release tag is %s at %s%s." %
+                  (repo, tag, iso(published),
+                   ", below the v%d.%d.%d the question requires" % need if need and ver < need else "")),
+        "rank": 0,
     }]
+
+
+DATE_RE = re.compile(
+    r"\b(20\d{2}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?"
+    r"|\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d{2}"
+    r"|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+20\d{2})\b")
+
+
+def evidence_rss(market, max_items=2):
+    """Keyless dated search: Google News RSS for the market's subject terms.
+
+    Used when the market's own dataSources are JavaScript-only (sports leagues, racing).
+    """
+    q = market["question"]
+    terms = [w for w in tokens(q) if not w.isdigit()][:8]
+    if len(terms) < 3:
+        return []
+    url = ("https://news.google.com/rss/search?q=" + urllib.parse.quote(" ".join(terms)) +
+           "&hl=en-US&gl=US&ceid=US:en")
+    try:
+        status, body, _ = Http().request("GET", url, timeout=25, retries=1)
+    except Exception as exc:
+        log("RSS unavailable: %s" % exc)
+        return []
+    raw = body.decode("utf-8", "replace")
+    cutoff = market.get("_cutoff")
+    items = []
+    for block in re.findall(r"<item>(.*?)</item>", raw, re.S)[:15]:
+        title = re.search(r"<title>(.*?)</title>", block, re.S)
+        link = re.search(r"<link>(.*?)</link>", block, re.S)
+        pub = re.search(r"<pubDate>(.*?)</pubDate>", block, re.S)
+        if not (title and link and pub):
+            continue
+        published = parse_ts(pub.group(1))
+        if not published or (cutoff and published > cutoff):
+            continue
+        if cutoff and (cutoff - published).days > 45:
+            continue  # stale: not evidence about this week's event
+        headline = htmlmod.unescape(re.sub(r"<.*?>", "", title.group(1))).strip()
+        link_url = htmlmod.unescape(link.group(1)).strip()
+        if not headline or not link_url:
+            continue
+        items.append((published, headline, link_url))
+    items.sort(key=lambda r: r[0], reverse=True)
+    out = []
+    seen = set()
+    for published, headline, link_url in items:
+        key = re.sub(r"[^a-z0-9]", "", headline.lower())[:40]
+        if key in seen:
+            continue
+        seen.add(key)
+        overlap = len(set(tokens(q)) & set(tokens(headline)))
+        if overlap < 3:
+            continue  # a two-word match pulls in unrelated stories
+        detail = ""
+        page = fetch_page(link_url, timeout=18)
+        if page.get("text"):
+            for line in re.split(r"(?<=[.!?])\s+", page["text"]):
+                if 60 <= len(line) <= 400 and re.search(r"\d", line) and \
+                        len(set(tokens(q)) & set(tokens(line))) >= 2:
+                    detail = re.sub(r"\s+", " ", line).strip()
+                    break
+        quote = ("%s (published %s)." % (headline, iso(published)))
+        if detail:
+            quote += " Reported detail: \"%s\"" % detail
+        out.append({
+            "kind": "news_item",
+            "url": link_url,
+            "source": "news report: %s" % headline[:110],
+            "published": iso(published),
+            "quote": quote,
+            "side": "YES",
+            "claim": headline,
+            "rank": overlap,
+        })
+        if len(out) >= max_items:
+            break
+    return out
+
+
+SEASON_SUMMARY = re.compile(r"season (?:started|began|will end|ends)|world cup (?:season|calendar) (?:started|began)", re.I)
