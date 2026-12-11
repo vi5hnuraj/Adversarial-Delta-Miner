@@ -3,6 +3,5 @@
 .env
 .miner_cache/
 __pycache__/
-artifacts/
 miner_run*.log
 miner_state.json
