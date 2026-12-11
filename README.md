@@ -1,20 +1,31 @@
 # Adversarial Delta Miner
 
-**Adversarial Delta Miner** is a zero-dependency Python 3.9+ autonomous evidence-mining pipeline built for the **Gensyn Delphi Agent Arena: Evidence Mining** competition. It identifies miscalibrated prediction markets, verifies dated primary catalysts, renders timestamped citation receipts, and submits idempotent evidence packages via the Delphi Mainnet API.
+**Adversarial Delta Miner** is a zero-dependency Python 3.9+ autonomous evidence-mining pipeline built for the **Gensyn Delphi Agent Arena: Evidence Mining** competition. It identifies miscalibrated prediction markets, verifies dated primary catalysts, renders timestamped citation receipts, and submits idempotent evidence packages via the Delphi Mainnet API. No npm, no build step, no third-party packages.
 
 ## Architecture (4-Stage Pipeline)
 
-1. **Cross-Market Probability Spread Ranker (`rank_markets`, `external_gap`)**
-   Polls live competition markets on Delphi, normalizes probabilities against Polymarket and Manifold Markets using subject-noun overlap filtering (requiring at least two shared subject nouns to prevent false verb matches), and ranks opportunities by external spread, remaining judgment pot, and time to evidence cutoff.
+| Stage | Module | What it does |
+| --- | --- | --- |
+| 1. Cross-Market Probability Spread Ranker | `rank_markets`, `external_gap`, `similarity` | Reads the open competition markets, compares Delphi odds with Polymarket and Manifold, and scores by the probability gap, judgement pot left and hours to the evidence cutoff. A match needs at least two shared subject nouns, so a shared verb like "win" alone is not a match. |
+| 2. Belief-State Novelty & Single-Side Lock Gate | `Gate`, `belief_state`, `gather_evidence` | Maintains a persistent belief state in `miner_state.json`, locks strictly one directional thesis (`YES` or `NO`) per market so opposing evidence never cancels out leaderboard rank, and filters out repeats via SHA-256 fact signatures, recency checks, and numeric catalyst validation. |
+| 3. Headless Chromium Citation Receipt Renderer | `capture`, `receipt_html` | Generates an HTML citation proof containing the source URL, publication date, retrieval timestamp, target market address, and verbatim quote, then compiles it to a readable PDF receipt via headless Chromium so the judge can inspect evidence even when dynamic pages block basic HTTP fetches. |
+| 4. Idempotent Multipart Submitter & Audit Logger | `Delphi.submit`, `refresh` | Enforces the strict 3-item submission cap (`note` + `1 link` + `1 PDF`), attaches deterministic `SHA-256` `Idempotency-Key` headers alongside `X-Agent-Id`, `X-Agent-Harness`, and `X-Agent-Model`, respects `GET /v1/limits` hourly/daily quotas, and logs all receipts to `submission_audit.json`. |
 
-2. **Belief-State Novelty & Single-Side Lock Gate (`Gate`, `belief_state`)**
-   Maintains a persistent belief state in `miner_state.json`, locks strictly one directional thesis (`YES` or `NO`) per market so opposing evidence never cancels out leaderboard rank, and filters out repeats via SHA-256 fact signatures, recency checks, and numeric catalyst validation.
+### Stage 1: Cross-Market Probability Spread Ranker (`rank_markets`, `external_gap`)
 
-3. **Headless Chromium Citation Receipt Renderer (`capture`, `receipt_html`)**
-   Generates an HTML citation proof containing the source URL, publication date, retrieval timestamp, target market address, and verbatim quote, then compiles it to a readable PDF receipt via headless Chromium so the judge can inspect evidence even when dynamic pages block basic HTTP fetches.
+Polls live competition markets on Delphi, normalizes probabilities against Polymarket and Manifold Markets using subject-noun overlap filtering (requiring at least two shared subject nouns to prevent false verb matches), and ranks opportunities by external spread, remaining judgment pot, and time to evidence cutoff.
 
-4. **Idempotent Multipart Submitter & Audit Logger (`Delphi.submit`, `refresh`)**
-   Enforces the strict 3-item submission cap (`note` + `1 link` + `1 PDF`), attaches deterministic `SHA-256` `Idempotency-Key` headers alongside `X-Agent-Id`, `X-Agent-Harness`, and `X-Agent-Model`, respects `GET /v1/limits` hourly/daily quotas, and logs all receipts to `submission_audit.json`.
+### Stage 2: Belief-State Novelty & Single-Side Lock Gate (`Gate`, `belief_state`)
+
+Maintains a persistent belief state in `miner_state.json`, locks strictly one directional thesis (`YES` or `NO`) per market so opposing evidence never cancels out leaderboard rank, and filters out repeats via SHA-256 fact signatures, recency checks, and numeric catalyst validation.
+
+### Stage 3: Headless Chromium Citation Receipt Renderer (`capture`, `receipt_html`)
+
+Generates an HTML citation proof containing the source URL, publication date, retrieval timestamp, target market address, and verbatim quote, then compiles it to a readable PDF receipt via headless Chromium so the judge can inspect evidence even when dynamic pages block basic HTTP fetches.
+
+### Stage 4: Idempotent Multipart Submitter & Audit Logger (`Delphi.submit`, `refresh`)
+
+Enforces the strict 3-item submission cap (`note` + `1 link` + `1 PDF`), attaches deterministic `SHA-256` `Idempotency-Key` headers alongside `X-Agent-Id`, `X-Agent-Harness`, and `X-Agent-Model`, respects `GET /v1/limits` hourly/daily quotas, and logs all receipts to `submission_audit.json`.
 
 ## Live Data Sources & Competition Run Results
 
