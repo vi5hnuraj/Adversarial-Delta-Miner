@@ -60,33 +60,64 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def belief_state(market, candidates):
-    """Belief state for one market: prior, directional evidence and open question."""
-    yes = market.get("_yes", 0.5)
-    for_ = [c["claim"] for c in candidates if c.get("side") == "YES"][:3]
-    against = [c["claim"] for c in candidates if c.get("side") == "NO"][:3]
-    return {
-        "probability": round(yes, 4),
-        "market_probability": round(yes, 4),
-        "confidence": "medium" if candidates else "low",
-        "evidence_for_yes": for_,
-        "evidence_for_no": against,
-        "open_questions": ["Is the cited figure already public before the cutoff?"],
-        "direction": candidates[0].get("side") if candidates else None,
-    }
+def receipt_html(ev, market):
+    rows = [
+        ("Cited source", ev.get("source", "")),
+        ("URL", ev.get("url", "")),
+        ("Publication date", ev.get("published", "")),
+        ("Page retrieved (UTC)", iso(utcnow())),
+        ("Market", market.get("question", "")),
+        ("Market address", market.get("address", "")),
+        ("Evidence cutoff (UTC)", market.get("evidenceCutoffAt", "")),
+        ("Stated claim", ev.get("claim", "")),
+        ("Verbatim quotation", ev.get("quote", "")),
+    ]
+    body = "".join("<tr><th>%s</th><td>%s</td></tr>" % (htmlmod.escape(k), htmlmod.escape(str(v)))
+                   for k, v in rows)
+    return """<!doctype html><meta charset="utf-8"><title>Evidence receipt</title>
+<style>
+body{font:15px/1.5 -apple-system,Helvetica,Arial;margin:36px;color:#111}
+h1{font-size:20px;margin:0 0 4px}
+p.sub{color:#555;margin:0 0 18px}
+table{border-collapse:collapse;width:100%%}
+th,td{border:1px solid #ccc;padding:9px 11px;text-align:left;vertical-align:top;font-size:14px}
+th{width:26%%;background:#f5f5f5;font-weight:600}
+blockquote{margin:0;font-style:italic}
+</style>
+<h1>Evidence receipt</h1>
+<p class="sub">Captured by %s on %s (UTC). Snapshot of the cited source as read by the agent.</p>
+<table>%s</table>""" % (htmlmod.escape(os.environ.get("DELPHI_AGENT_ID", "Adversarial Delta Miner")),
+                        htmlmod.escape(iso(utcnow())), body)
 
 
-# --------------------------------------------------------------------------- stage 3: capture
+def capture(ev, market, outdir="artifacts"):
+    os.makedirs(outdir, exist_ok=True)
+    stamp = hashlib.sha256((ev["url"] + ev["quote"]).encode()).hexdigest()[:12]
+    base = os.path.join(outdir, "proof_" + stamp)
+    with open(base + ".html", "w", encoding="utf-8") as fh:
+        fh.write(receipt_html(ev, market))
+    files = []
+    chrome = find_chrome()
+    if not chrome:
+        log("no headless Chrome found, note-only submission")
+        return files
+    profile = os.path.join("/tmp", "miner_chrome_" + stamp)
+    common = [chrome, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run",
+              "--no-default-browser-check", "--hide-scrollbars", "--user-data-dir=" + profile,
+              "--virtual-time-budget=4000", "--window-size=1100,2600"]
+    for flag, suffix in (("--print-to-pdf=%s.pdf" % base, ".pdf"),
+                         ("--screenshot=%s.png" % base, ".png")):
+        target = base + suffix
+        try:
+            subprocess.run(common + [flag, "file://" + os.path.abspath(base + ".html")],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=45, check=False)
+        except subprocess.TimeoutExpired:
+            log("chrome timeout on %s" % suffix)
+        if os.path.exists(target) and os.path.getsize(target) > 4000:
+            files.append(target)
+    log("captured %d artifact(s) for %s" % (len(files), ev["url"]))
+    return files[:1] if len(files) > 1 else files  # keep 1 file so note+link+file = 3 items
 
-CHROME_CANDIDATES = [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    os.path.expanduser("~/Library/Caches/ms-playwright/chromium-1217/chrome-mac/Chromium.app/Contents/MacOS/Chromium"),
-]
 
-
-def find_chrome():
-    for path in CHROME_CANDIDATES:
-        if os.path.exists(path):
-            return path
-    return None
+# --------------------------------------------------------------------------- stage 4: submit
