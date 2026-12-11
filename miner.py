@@ -60,46 +60,103 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def question_temperature(question):
-    """Return (threshold in F, stated unit, direction) from the question text."""
-    m = re.search(r"(-?\d{1,3})\s*(?:°|degrees)?\s*(F|C)\b", question)
-    if not m:
-        return None, None, None
-    value = int(m.group(1))
-    unit = m.group(2)
-    low = question.lower()
-    direction = "LE" if re.search(r"or (?:lower|less|below|colder)|at most|no higher|or below", low) else "GE"
-    if unit == "C":
-        value_f = round(value * 9 / 5 + 32)
-    else:
-        value_f = value
-    return value_f, unit, direction
-
-
-MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august",
-               "september", "october", "november", "december"]
-MONTHS = {m: i for i, m in enumerate(MONTH_NAMES, 1)}
-MONTHS.update({m[:3]: i for i, m in enumerate(MONTH_NAMES, 1)})
-
-
-def question_target_time(question):
-    """Parse 'Dec 13, 2026' + '12:00 UTC' from the question into one UTC datetime."""
-    day = None
-    m = re.search(r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}),?\s+(20\d{2})", question)
-    month = None
-    if m:
-        day, year = int(m.group(1)), int(m.group(2))
-        month = MONTHS.get(m.group(0)[:3].lower())
-    else:
-        m = re.search(r"(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})", question)
-        if m:
-            day, month, year = int(m.group(1)), MONTHS[m.group(2).lower()], int(m.group(3))
-    if not (day and month):
-        return None
-    t = re.search(r"(\d{1,2}):(\d{2})\s*UTC", question)
-    hour = int(t.group(1)) % 24 if t else 0
-    minute = int(t.group(2)) if t else 0
+def evidence_nws(market):
+    q = market["question"]
+    station = next((k for k in NWS_STATIONS if k.replace(" ", "")[:4] in q.upper().replace(" ", "")),
+                   None)
+    if not station:
+        return []
+    lat, lon = NWS_STATIONS[station]
+    http = Http()
+    headers = {"Accept": "application/geo+json"}
     try:
-        return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
-    except ValueError:
-        return None
+        points, _, _ = http.json("GET", "https://api.weather.gov/points/%.4f,%.4f" % (lat, lon),
+                                 headers, timeout=25, retries=1)
+        hourly_url = points["properties"]["forecastHourly"]
+        data, _, _ = http.json("GET", hourly_url, headers, timeout=25, retries=1)
+    except Exception as exc:
+        log("NWS unavailable for %s: %s" % (station, exc))
+        return []
+    target = question_target_time(q)
+    threshold, unit, direction = question_temperature(q)
+    if not target or threshold is None:
+        return []
+    out = []
+    periods = []
+    for period in data.get("properties", {}).get("periods", []):
+        start = parse_ts(period.get("startTime"))
+        if not start or abs((start - target).total_seconds()) > 6 * 3600:
+            continue
+        periods.append((abs((start - target).total_seconds()), period, start))
+    periods.sort(key=lambda row: row[0])
+    for _, period, start in periods[:1]:
+        temp = period.get("temperature")
+        if temp is None:
+            continue
+        temp_f = int(round(temp)) if period.get("temperatureUnit") == "F" else int(round(temp * 9 / 5 + 32))
+        quote = ("NWS hourly forecast for %s at %s: temperature %s°%s, short forecast \"%s\", "
+                 "forecast issued for that hour and read on %s."
+                 % (station, iso(start), temp, period.get("temperatureUnit", "F"),
+                    (period.get("shortForecast") or "").strip(), iso(utcnow())))
+        hit = temp_f >= threshold if direction == "GE" else temp_f <= threshold
+        out.append({
+            "kind": "nws_hourly",
+            "url": hourly_url,
+            "source": "US National Weather Service api.weather.gov hourly forecast",
+            "published": iso(utcnow()),
+            "valid_at": iso(start),
+            "quote": quote,
+            "side": "YES" if hit else "NO",
+            "claim": "NWS hourly forecast for %s at %s is %d°F (threshold %d°F, direction %s)."
+                     % (station, iso(start), temp_f, threshold, direction),
+            "rank": abs(temp_f - threshold),
+        })
+    return out[:2]
+
+
+def evidence_openmeteo(market):
+    """Non-US stations (RJTT and others): open-meteo hourly forecast is global and keyless."""
+    q = market["question"]
+    station = next((k for k in NWS_STATIONS if k.replace(" ", "")[:4] in q.upper().replace(" ", "")), None)
+    if not station:
+        return []
+    lat, lon = NWS_STATIONS[station]
+    target = question_target_time(q)
+    threshold, unit, direction = question_temperature(q)
+    if not target or threshold is None:
+        return []
+    url = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+           "&hourly=temperature_2m&forecast_days=16&timezone=UTC" % (lat, lon))
+    try:
+        data, _, _ = Http().json("GET", url, timeout=25, retries=1)
+    except Exception as exc:
+        log("open-meteo unavailable for %s: %s" % (station, exc))
+        return []
+    times = (data.get("hourly") or {}).get("time") or []
+    temps = (data.get("hourly") or {}).get("temperature_2m") or []
+    best = None
+    for ts, temp in zip(times, temps):
+        start = parse_ts(ts)
+        if not start or temp is None:
+            continue
+        delta = abs((start - target).total_seconds())
+        if delta <= 6 * 3600 and (best is None or delta < best[0]):
+            best = (delta, start, float(temp))
+    if not best:
+        return []
+    _, start, temp_c = best
+    temp_f = round(temp_c * 9 / 5 + 32)
+    hit = temp_f >= threshold if direction == "GE" else temp_f <= threshold
+    return [{
+        "kind": "openmeteo_hourly",
+        "url": url,
+        "source": "open-meteo.com hourly forecast (ECMWF/ICON blend) for %s" % station,
+        "published": iso(utcnow()),
+        "valid_at": iso(start),
+        "quote": ("open-meteo hourly forecast for %s at %s: temperature_2m = %.1f°C (%.0f°F); "
+                  "forecast read on %s." % (station, iso(start), temp_c, temp_f, iso(utcnow()))),
+        "side": "YES" if hit else "NO",
+        "claim": "Forecast for %s at %s is %.1f°C (%.0f°F) against a %d°F threshold (%s)."
+                 % (station, iso(start), temp_c, temp_f, threshold, direction),
+        "rank": abs(temp_f - threshold),
+    }]
