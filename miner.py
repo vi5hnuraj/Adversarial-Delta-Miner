@@ -60,28 +60,21 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def parse_ts(s):
-    if not s:
-        return None
-    t = str(s).strip().replace("Z", "+00:00")
-    try:
-        d = datetime.fromisoformat(t)
-    except ValueError:
-        for fmt in ("%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%d", "%Y/%m/%d", "%d %B %Y", "%B %d, %Y"):
-            try:
-                d = datetime.strptime(str(s).strip(), fmt)
-                break
-            except ValueError:
+def load_env(path=".env"):
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
                 continue
-        else:
-            try:  # RFC 822, as used by RSS pubDate
-                d = email.utils.parsedate_to_datetime(str(s).strip())
-            except (TypeError, ValueError):
-                return None
-    if d.tzinfo is None:
-        d = d.replace(tzinfo=timezone.utc)
-    return d.astimezone(timezone.utc)
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def iso(d):
-    return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if d else None
+def read_json(path, default):
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return default
