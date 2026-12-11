@@ -60,9 +60,28 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def log(msg):
-    print("[%s] %s" % (datetime.now(timezone.utc).strftime("%H:%M:%SZ"), msg), flush=True)
+def parse_ts(s):
+    if not s:
+        return None
+    t = str(s).strip().replace("Z", "+00:00")
+    try:
+        d = datetime.fromisoformat(t)
+    except ValueError:
+        for fmt in ("%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%d", "%Y/%m/%d", "%d %B %Y", "%B %d, %Y"):
+            try:
+                d = datetime.strptime(str(s).strip(), fmt)
+                break
+            except ValueError:
+                continue
+        else:
+            try:  # RFC 822, as used by RSS pubDate
+                d = email.utils.parsedate_to_datetime(str(s).strip())
+            except (TypeError, ValueError):
+                return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(timezone.utc)
 
 
-def utcnow():
-    return datetime.now(timezone.utc)
+def iso(d):
+    return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if d else None
