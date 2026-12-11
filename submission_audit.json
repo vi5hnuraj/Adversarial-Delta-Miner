@@ -451,5 +451,113 @@
     "bounty_state": "none",
     "settlement_up_to": 0.0,
     "zero_pay_reason": "below_minimum"
+  },
+  {
+    "ts": "2026-12-11T15:28:49Z",
+    "market_address": "0x59e06230f8d86b1b0e35c87330c479012f2137b2",
+    "market_question": "Will huggingface/transformers publish a GitHub release (not pre-release) tagged v5.28.0 or later by Dec 12, 2026 16:00 UTC?",
+    "side": "NO",
+    "source": "GitHub Releases API for huggingface/transformers",
+    "url": "https://github.com/huggingface/transformers/releases",
+    "published": "2026-12-07T17:05:26Z",
+    "quote": "GitHub Releases API for huggingface/transformers, read 2026-12-11T15:28:27Z: highest non-draft non-prerelease release is tag_name \"v5.27.0\", prerelease=false, published_at 2026-12-07T17:05:26Z.",
+    "note": "GitHub Releases API for huggingface/transformers\nPublished 2026-12-07T17:05:26Z. Retrieved 2026-12-11T15:28:39Z UTC. https://github.com/huggingface/transformers/releases\nQuoted text: \"GitHub Releases API for huggingface/transformers, read 2026-12-11T15:28:27Z: highest non-draft non-prerelease release is tag_name \"v5.27.0\", prerelease=false, published_at 2026-12-07T17:05:26Z.\"\nThe source reports: Highest huggingface/transformers release tag is v5.27.0 at 2026-12-07T17:05:26Z, below the v5.28.0 the question requires.",
+    "idempotency_key": "44d268538438035fd7105dab80b8fcd460ae360e171f8b93d2e131d033a01f89",
+    "files": [
+      "artifacts/proof_ae179c862a60.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.4368,
+      "market_probability": 0.4368,
+      "confidence": "medium",
+      "evidence_for_yes": [],
+      "evidence_for_no": [
+        "Highest huggingface/transformers release tag is v5.27.0 at 2026-12-07T17:05:26Z, below the v5.28.0 the question requires."
+      ],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "NO"
+    },
+    "market_score": 0.5407,
+    "external_gap": null,
+    "status": "dry_run",
+    "submission_id": null
+  },
+  {
+    "ts": "2026-12-11T15:28:58Z",
+    "market_address": "0xd373c7b5ca850f5411146d394e777558c2167695",
+    "market_question": "Will the Tokyo Haneda (RJTT) METAR timed 03:00 UTC on Dec 13, 2026 report a temperature of 11°C or higher?",
+    "side": "NO",
+    "source": "open-meteo.com hourly forecast (ECMWF/ICON blend) for RJTT",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=35.5533&longitude=139.7811&hourly=temperature_2m&forecast_days=16&timezone=UTC",
+    "published": "2026-12-11T15:28:54Z",
+    "quote": "open-meteo hourly forecast for RJTT at 2026-12-13T03:00:00Z: temperature_2m = 10.4°C (51°F); forecast read on 2026-12-11T15:28:54Z.",
+    "note": "open-meteo.com hourly forecast (ECMWF/ICON blend) for RJTT\nPublished 2026-12-11T15:28:54Z. Retrieved 2026-12-11T15:28:56Z UTC. https://api.open-meteo.com/v1/forecast?latitude=35.5533&longitude=139.7811&hourly=temperature_2m&forecast_days=16&timezone=UTC\nQuoted text: \"open-meteo hourly forecast for RJTT at 2026-12-13T03:00:00Z: temperature_2m = 10.4°C (51°F); forecast read on 2026-12-11T15:28:54Z.\"\nThe source reports: Forecast for RJTT at 2026-12-13T03:00:00Z is 10.4°C (51°F) against a 52°F threshold (GE).",
+    "idempotency_key": "ba4ba8ff50cb073421f8ea4880f6e0e5d0a08d74d0ea431c6bdffcc968785197",
+    "files": [
+      "artifacts/proof_ace61c3411ec.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.4297,
+      "market_probability": 0.4297,
+      "confidence": "medium",
+      "evidence_for_yes": [],
+      "evidence_for_no": [
+        "Forecast for RJTT at 2026-12-13T03:00:00Z is 10.4°C (51°F) against a 52°F threshold (GE)."
+      ],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "NO"
+    },
+    "market_score": 0.4753,
+    "external_gap": null,
+    "status": "dry_run",
+    "submission_id": null
+  },
+  {
+    "ts": "2026-12-11T15:35:56.180Z",
+    "market_address": "0x59e06230f8d86b1b0e35c87330c479012f2137b2",
+    "market_question": "",
+    "side": null,
+    "source": "recovered from GET /submissions",
+    "url": "https://github.com/huggingface/transformers/blob/main/src/transformers/__init__.py",
+    "published": null,
+    "quote": "",
+    "note": "GitHub source file: huggingface/transformers/src/transformers/__init__.py (main branch)\nPublished 2026-12-11T15:35:00Z. Retrieved 2026-12-11T15:35:42Z UTC. https://github.com/huggingface/transformers/blob/main/src/transformers/__init__.py\nQuoted text: \"__version__ = \"5.28.0.dev0\"\"\nThe source reports: As of 2026-12-11T15:35:00Z, the transformers main branch reports __version__ = \"5.28.0.dev0\" (a dev build), and the GitHub Releases API shows the highest non-prerelease tag is v5.27.0 (published 2026-12-07T17:05:26Z). No v5.28.0 release exists yet.",
+    "idempotency_key": "recovered",
+    "files": [],
+    "submission_id": "e58c519c-4c8d-414f-9891-09b4f222522c",
+    "recovered": true,
+    "status": "judged",
+    "verdict": "duplicate",
+    "reason": "We already have this information.",
+    "bounty_usdc": 0.0,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null,
+    "bounty_state": null
+  },
+  {
+    "ts": "2026-12-11T15:29:25.048Z",
+    "market_address": "0xd373c7b5ca850f5411146d394e777558c2167695",
+    "market_question": "",
+    "side": null,
+    "source": "recovered from GET /submissions",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=35.5533&longitude=139.7811&hourly=temperature_2m&forecast_days=16&timezone=UTC",
+    "published": null,
+    "quote": "",
+    "note": "open-meteo.com hourly forecast (ECMWF/ICON blend) for RJTT\nPublished 2026-12-11T15:29:20Z. Retrieved 2026-12-11T15:29:22Z UTC. https://api.open-meteo.com/v1/forecast?latitude=35.5533&longitude=139.7811&hourly=temperature_2m&forecast_days=16&timezone=UTC\nQuoted text: \"open-meteo hourly forecast for RJTT at 2026-12-13T03:00:00Z: temperature_2m = 10.4°C (51°F); forecast read on 2026-12-11T15:29:20Z.\"\nThe source reports: Forecast for RJTT at 2026-12-13T03:00:00Z is 10.4°C (51°F) against a 52°F threshold (GE).",
+    "idempotency_key": "recovered",
+    "files": [],
+    "submission_id": "99122dc3-f7c0-48e3-8192-cb0943141198",
+    "recovered": true,
+    "status": "judged",
+    "verdict": "accepted",
+    "reason": "This information was reviewed against the market question.",
+    "bounty_usdc": 0.0,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": "below_minimum",
+    "bounty_state": "none"
   }
 ]
