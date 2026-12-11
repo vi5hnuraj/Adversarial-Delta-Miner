@@ -60,21 +60,19 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def load_env(path=".env"):
-    if not os.path.exists(path):
-        return
-    with open(path, "r", encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+def write_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False)
+    os.replace(tmp, path)
 
 
-def read_json(path, default):
-    try:
-        with open(path, "r", encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return default
+# --------------------------------------------------------------------------- http
+
+class ApiError(Exception):
+    def __init__(self, status, code="", body=None, headers=None):
+        self.status = status
+        self.code = code
+        self.body = body
+        self.headers = headers or {}
+        super().__init__("HTTP %s %s" % (status, code))
