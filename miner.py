@@ -60,69 +60,60 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def evidence_generic(market, max_sources=3):
-    """Pull dated, numeric lines from the market's own dataSources.
-
-    The line must share at least two subject nouns with the question and must not be a
-    season-summary sentence: those repeat what the forecaster already knows.
-    """
-    q = market["question"]
-    sal = set(tokens(q))
-    out = []
-    closes = parse_ts(market.get("closesAt")) or market.get("_cutoff")
-    day_month = closes.strftime("%B %-d").lower() if closes and os.name != "nt" else None
-    for url in (market.get("dataSources") or [])[:max_sources]:
-        page = fetch_page(url)
-        if not page.get("text"):
-            continue
-        for block in re.split(r"(?<=[.!?])\s+|\n+", page["text"]):
-            line = re.sub(r"\s+", " ", block).strip()
-            if len(line) < 60 or len(line) > 480:
-                continue
-            if SEASON_SUMMARY.search(line):
-                continue
-            date = DATE_RE.search(line)
-            if not date or not re.search(r"\d", line):
-                continue
-            overlap = len(sal & set(tokens(line)))
-            if overlap < 2:
-                continue
-            published = parse_ts(date.group(0))
-            if not published:
-                continue
-            rank = overlap
-            if day_month and day_month in line.lower():
-                rank += 4
-            out.append({
-                "kind": "page_line",
-                "url": url,
-                "source": (page.get("title") or urllib.parse.urlparse(url).netloc)[:120],
-                "published": iso(published),
-                "quote": line,
-                "side": "YES",
-                "claim": line[:300],
-                "rank": rank,
-                "page_title": page.get("title"),
-            })
-    out.sort(key=lambda e: e.get("rank", 0), reverse=True)
-    return out[:2]
+def salient_overlap(question, text):
+    return len(set(tokens(question)) & set(tokens(text)))
 
 
-def gather_evidence(market):
-    pool = []
-    for fn in (evidence_nws, evidence_openmeteo, evidence_github, evidence_generic, evidence_rss):
-        try:
-            pool.extend(fn(market))
-        except Exception as exc:
-            log("evidence %s failed: %s" % (fn.__name__, exc))
-    cutoff = market.get("_cutoff")
-    keep = []
-    for ev in pool:
+class Gate:
+    """Evidence gate: dated, specific, non-redundant, one side per market."""
+
+    def __init__(self, state, audit):
+        self.state = state
+        self.audit = audit
+        self.seen = set(state.get("fact_signatures", []))
+
+    def fact_signature(self, market, ev):
+        base = " ".join(sorted(set(re.findall(r"[a-z0-9]+", ev["quote"].lower()))))
+        return hashlib.sha256((market["address"] + "|" + base).encode()).hexdigest()
+
+    def evaluate(self, market, ev):
+        addr = market["address"]
+        reasons = []
+        quote = ev.get("quote") or ""
+        if len(quote) < 50:
+            reasons.append("quote too short")
+        if not re.search(r"\d", quote):
+            reasons.append("no figure in quote")
         pub = parse_ts(ev.get("published"))
-        if not pub or not cutoff or pub > cutoff:
-            continue
-        keep.append(ev)
-    return keep
+        if not pub:
+            reasons.append("no publication date")
+        elif market.get("_cutoff") and pub > market["_cutoff"]:
+            reasons.append("published after evidence cutoff")
+        if salient_overlap(market["question"], quote) < 1:
+            reasons.append("no shared subject with the question")
+        sig = self.fact_signature(market, ev)
+        if sig in self.seen:
+            reasons.append("already submitted by this agent")
 
+        prior_notes = [r.get("note", "") for r in self.audit if r.get("market_address") == addr]
+        current = set(tokens(quote))
+        for note in prior_notes:
+            other = set(tokens(note))
+            if other and len(current & other) / max(1, len(current | other)) > 0.55:
+                reasons.append("too similar to our prior submission on this market")
+                break
 
-# --------------------------------------------------------------------------- novelty gate
+        locked = (self.state.get("sides") or {}).get(addr)
+        if locked and locked != ev.get("side"):
+            reasons.append("direction lock is %s, evidence says %s" % (locked, ev.get("side")))
+
+        if reasons:
+            return False, sig, "; ".join(reasons)
+        return True, sig, "pass"
+
+    def lock_side(self, market, side):
+        self.state.setdefault("sides", {})[market["address"]] = side
+
+    def mark_used(self, sig):
+        self.seen.add(sig)
+        self.state["fact_signatures"] = sorted(self.seen)
