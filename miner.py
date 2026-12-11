@@ -60,24 +60,15 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def usdc(value):
-    """Receipt money fields are strings in base units, or objects like {amount, state}."""
-    if isinstance(value, dict):
-        value = value.get("amount")
-    try:
-        return float(value or 0) / 1e6
-    except (TypeError, ValueError):
-        return 0.0
+def audit_record(record):
+    audit = read_json(AUDIT_PATH, [])
+    audit.append(record)
+    write_json(AUDIT_PATH, audit)
 
 
-def poll_submission(client, sid, timeout_s=300):
-    start = time.time()
-    wait = 10
-    while time.time() - start < timeout_s:
-        data = client.submission(sid)
-        status = data.get("status")
-        if status in ("judged", "rejected", "unmatched", "failed"):
-            return data
-        time.sleep(wait)
-        wait = min(wait + 10, 45)
-    return client.submission(sid)
+def judged_summary(audit):
+    judged = [r for r in audit if r.get("status") in ("judged", "rejected")]
+    markets = sorted({r.get("market_address") for r in judged})
+    earned = sum(float(r.get("bounty_usdc") or 0) for r in judged)
+    return {"judged": len(judged), "markets": len(markets), "earned_usdc": round(earned, 6),
+            "eligible": len(judged) >= 10 and len(markets) >= 3}
