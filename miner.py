@@ -60,24 +60,29 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def external_universe():
-    http = Http()
-    out = []
-    for name, url, loc in (("polymarket", POLY_URL, "question"), ("manifold", MANIFOLD_URL, "question")):
-        try:
-            data, _, _ = http.json("GET", url, timeout=25, retries=1)
-        except Exception as exc:
-            log("external %s unavailable: %s" % (name, exc))
+def external_gap(question, universe):
+    """Match only when the two questions share at least two subject nouns.
+
+    A shared action verb such as "win" is not a match. Requiring two subject nouns
+    removes the junk pairs that a verb-only rule produced in testing.
+    """
+    best = None
+    mine = subject_words(question)
+    for row in universe:
+        score, _ = similarity(question, row["question"])
+        if score < 0.45:
             continue
-        rows = data if isinstance(data, list) else data.get("data", [])
-        for row in rows:
-            q = row.get(loc) or row.get("title") or ""
-            price = extract_price(row)
-            if q and price is not None:
-                out.append({"platform": name, "question": q, "price": price})
-        log("external %s: %d usable markets" % (name, len(rows)))
-    return out
+        shared = mine & subject_words(row["question"])
+        if len(shared) < 2:
+            continue
+        price = row["price"]
+        if best is None or score > best["similarity"]:
+            best = {"platform": row["platform"], "question": row["question"],
+                    "price": price, "similarity": score, "shared": sorted(shared)[:4]}
+    return best
 
 
-def subject_words(q):
-    return {w for w in tokens(q) if len(w) > 3 and w not in ACTIONS and not w.isdigit()}
+def load_markets():
+    http = Http()
+    data, _, _ = http.json("GET", MARKETS_JSON, timeout=30, retries=2)
+    return data if isinstance(data, list) else data.get("markets", [])
