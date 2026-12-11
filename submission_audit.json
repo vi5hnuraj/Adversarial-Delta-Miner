@@ -1,0 +1,455 @@
+[
+  {
+    "ts": "2026-12-11T12:55:50.035Z",
+    "market_address": "0x3f0041d3ae9ff2bfe792aa5e2ac8d93faadedc3d",
+    "market_question": "Norwegian athlete, 15 km mass start, Le Grand-Bornand, Dec 13 2026",
+    "side": "YES",
+    "source": "2026-27 Biathlon World Cup - Wikipedia",
+    "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup",
+    "published": "2026-12-04T00:00:00Z",
+    "quote": "On 4 December 2026, Norwegian biathlete Einar Hedegart won the sprint in Hochfilzen",
+    "note": "Source: 2026–27 Biathlon World Cup - Wikipedia. URL: https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup. Published 2026-12-04T00:00:00Z (retrieved 2026-12-11T12:55:45Z, UTC).\nVerbatim: \"On 4 December 2026, Norwegian biathlete and cross-country skier Einar Hedegart won the sprint in Hochfilzen in just his third Biathlon World Cup start.[6] This made him the second ever to win a individual World cup event in both sports, after Ole Einar Bjørndalen.\"\nRelation to the question \"Will a Norwegian athlete win the men's 15 km mass start at Le Grand-Bornand World Cup on Dec 13, 2026?\": the dated figure above is the primary datum the resolution criteria point to; the market address is 0x3f0041d3ae9ff2bfe792aa5e2ac8d93faadedc3d and the evidence cutoff is 2026-12-11T16:00:00.000Z. No forecast, opinion or recommendation is included; the quotation and date are as published by the source.",
+    "idempotency_key": "recovered",
+    "files": [],
+    "status": "judged",
+    "submission_id": "a1a4cf9c-53f2-4fac-b0cf-78e391e06c60",
+    "verdict": "accepted",
+    "reason": "This information was reviewed against the market question.",
+    "bounty_usdc": 0.0,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": "below_minimum",
+    "recovered": true,
+    "bounty_state": "none"
+  },
+  {
+    "ts": "2026-12-11T13:02:51Z",
+    "market_address": "0x3f0041d3ae9ff2bfe792aa5e2ac8d93faadedc3d",
+    "market_question": "Will a Norwegian athlete win the men's 15 km mass start at Le Grand-Bornand World Cup on Dec 13, 2026?",
+    "side": "YES",
+    "source": "2026–27 Biathlon World Cup - Wikipedia",
+    "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup",
+    "published": "2026-11-26T00:00:00Z",
+    "quote": "On 26 November 2026, following his maiden World Cup victory in the individual in Kontiolahti, Campbell Wright became the second American biathlete to lead the overall World Cup standings, after Tim Burke in the 2009–10 season.[4]",
+    "note": "Source: 2026–27 Biathlon World Cup - Wikipedia. URL: https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup. Published 2026-11-26T00:00:00Z (retrieved 2026-12-11T13:02:49Z, UTC).\nVerbatim: \"On 26 November 2026, following his maiden World Cup victory in the individual in Kontiolahti, Campbell Wright became the second American biathlete to lead the overall World Cup standings, after Tim Burke in the 2009–10 season.[4]\"\nRelation to the question \"Will a Norwegian athlete win the men's 15 km mass start at Le Grand-Bornand World Cup on Dec 13, 2026?\": the dated figure above is the primary datum the resolution criteria point to; the market address is 0x3f0041d3ae9ff2bfe792aa5e2ac8d93faadedc3d and the evidence cutoff is 2026-12-11T16:00:00.000Z. No forecast, opinion or recommendation is included; the quotation and date are as published by the source.",
+    "idempotency_key": "46f69255ad592ef9359b910eb1453a7abc1139082d8dfeb2c1d8ea0a8f311f7d",
+    "files": [
+      "artifacts/proof_9efe6ba327e1.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.4146,
+      "market_probability": 0.4146,
+      "confidence": "medium",
+      "evidence_for_yes": [
+        "On 4 December 2026, Norwegian biathlete and cross-country skier Einar Hedegart won the sprint in Hochfilzen in just his third Biathlon World Cup start.[6] This made him the second ever to win a individual World cup event in both sports, after Ole Einar Bjørndalen.",
+        "On 26 November 2026, following his maiden World Cup victory in the individual in Kontiolahti, Campbell Wright became the second American biathlete to lead the overall World Cup standings, after Tim Burke in the 2009–10 season.[4]",
+        "Norwegian biathlon teams for Le Grand Bornand and Obertilliach - ProXCskiing"
+      ],
+      "evidence_for_no": [],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "YES"
+    },
+    "market_score": 0.6434,
+    "external_gap": null,
+    "submission_id": "70535785-58c3-4a8d-a695-c60abbf33fe7",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "no_information",
+    "reason": "The submission quotes a fact about Campbell Wright (an American athlete) becoming the second American to lead the overall World Cup standings after winning in Kontiolahti. This fact is about an American athlete's standing in the overall rankings and does not bear on whether a Norwegian athlete will win the men's 15 km mass start at Le Grand-Bornand on December 13, 2026. The submission contains no information about the Le Grand-Bornand race, Norwegian athletes' form, or any result relevant to the specific race in question.",
+    "bounty_usdc": 0.0,
+    "bounty_state": null,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T13:08:28Z",
+    "market_address": "0x3f0041d3ae9ff2bfe792aa5e2ac8d93faadedc3d",
+    "market_question": "Will a Norwegian athlete win the men's 15 km mass start at Le Grand-Bornand World Cup on Dec 13, 2026?",
+    "side": "YES",
+    "source": "news report: Norwegian biathlon teams for Le Grand Bornand and Obertilliach - ProXCskiing",
+    "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNRk1LU3FwU0tXRGpCWTM3ZE9ZUl95cmZIMExkTkVLYmVJN21UOWttdjE0M3JSRG43Y3ZoZWJvZkU5dFFpV0Rsa1ROeWZSYUZFWWRpZnc1NlBBeHFJd3h1MW01aTdvMVN2TnhCNjlTLXd1T1hlU0ZfYXpqZDVGNThVVFpueFdDeW1ZQkdHMFRHVEZROXBfZWt2NGZuejMyNWFZMUhiSGRjNjM?oc=5",
+    "published": "2026-12-09T18:45:59Z",
+    "quote": "Norwegian biathlon teams for Le Grand Bornand and Obertilliach - ProXCskiing (published 2026-12-09T18:45:59Z).",
+    "note": "Source: news report: Norwegian biathlon teams for Le Grand Bornand and Obertilliach - ProXCskiing. URL: https://news.google.com/rss/articles/CBMiqAFBVV95cUxNRk1LU3FwU0tXRGpCWTM3ZE9ZUl95cmZIMExkTkVLYmVJN21UOWttdjE0M3JSRG43Y3ZoZWJvZkU5dFFpV0Rsa1ROeWZSYUZFWWRpZnc1NlBBeHFJd3h1MW01aTdvMVN2TnhCNjlTLXd1T1hlU0ZfYXpqZDVGNThVVFpueFdDeW1ZQkdHMFRHVEZROXBfZWt2NGZuejMyNWFZMUhiSGRjNjM?oc=5. Published 2026-12-09T18:45:59Z (retrieved 2026-12-11T13:08:25Z, UTC).\nVerbatim: \"Norwegian biathlon teams for Le Grand Bornand and Obertilliach - ProXCskiing (published 2026-12-09T18:45:59Z).\"\nRelation to the question \"Will a Norwegian athlete win the men's 15 km mass start at Le Grand-Bornand World Cup on Dec 13, 2026?\": the dated figure above is the primary datum the resolution criteria point to; the market address is 0x3f0041d3ae9ff2bfe792aa5e2ac8d93faadedc3d and the evidence cutoff is 2026-12-11T16:00:00.000Z. No forecast, opinion or recommendation is included; the quotation and date are as published by the source.",
+    "idempotency_key": "a9e068059c679eea32a971609028fcdf2c34ca4a915a4d13bac80db095ae1e7b",
+    "files": [
+      "artifacts/proof_54c8ccdeb70c.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.4146,
+      "market_probability": 0.4146,
+      "confidence": "medium",
+      "evidence_for_yes": [
+        "On 4 December 2026, Norwegian biathlete and cross-country skier Einar Hedegart won the sprint in Hochfilzen in just his third Biathlon World Cup start.[6] This made him the second ever to win a individual World cup event in both sports, after Ole Einar Bjørndalen.",
+        "On 26 November 2026, following his maiden World Cup victory in the individual in Kontiolahti, Campbell Wright became the second American biathlete to lead the overall World Cup standings, after Tim Burke in the 2009–10 season.[4]",
+        "Norwegian biathlon teams for Le Grand Bornand and Obertilliach - ProXCskiing"
+      ],
+      "evidence_for_no": [],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "YES"
+    },
+    "market_score": 0.6434,
+    "external_gap": null,
+    "submission_id": "a84e2272-e0eb-49e2-afcd-dd109f9940db",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "no_information",
+    "reason": "This information adds nothing new for the market question.",
+    "bounty_usdc": 0.0,
+    "bounty_state": null,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T13:12:46Z",
+    "market_address": "0x93f26ea6aee35f953e1a64956c6073740bce67a5",
+    "market_question": "Will GT Maika or Pulvinar win the Hanshin Juvenile Fillies at Hanshin on Dec 13, 2026?",
+    "side": "YES",
+    "source": "news report: G T Maika Heads Hanshin Juvenile Fillies as 18 Prepare for G1 Test - SAHorseracing.COM",
+    "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBkdWtkdE5VSFdYWC1SUDFTTHZsbkhHX3BsRzBvMFJzTDJVS2cwTkZLa3FSdnNaNk5DSGZWS0NhQzdSd2NyTFhwSDdqRWt1UUxxT1NRWVJBWDYtSDFsVXVUTg?oc=5",
+    "published": "2026-12-09T13:14:27Z",
+    "quote": "G T Maika Heads Hanshin Juvenile Fillies as 18 Prepare for G1 Test - SAHorseracing.COM (published 2026-12-09T13:14:27Z).",
+    "note": "Source: news report: G T Maika Heads Hanshin Juvenile Fillies as 18 Prepare for G1 Test - SAHorseracing.COM. URL: https://news.google.com/rss/articles/CBMiYEFVX3lxTFBkdWtkdE5VSFdYWC1SUDFTTHZsbkhHX3BsRzBvMFJzTDJVS2cwTkZLa3FSdnNaNk5DSGZWS0NhQzdSd2NyTFhwSDdqRWt1UUxxT1NRWVJBWDYtSDFsVXVUTg?oc=5. Published 2026-12-09T13:14:27Z (retrieved 2026-12-11T13:12:43Z, UTC).\nVerbatim: \"G T Maika Heads Hanshin Juvenile Fillies as 18 Prepare for G1 Test - SAHorseracing.COM (published 2026-12-09T13:14:27Z).\"\nRelation to the question \"Will GT Maika or Pulvinar win the Hanshin Juvenile Fillies at Hanshin on Dec 13, 2026?\": the dated figure above is the primary datum the resolution criteria point to; the market address is 0x93f26ea6aee35f953e1a64956c6073740bce67a5 and the evidence cutoff is 2026-12-11T16:00:00.000Z. No forecast, opinion or recommendation is included; the quotation and date are as published by the source.",
+    "idempotency_key": "9d7608027f361f49b2d07db6ed57c06c8da5eaf911f902bdbdaa2475a9ec4f7d",
+    "files": [
+      "artifacts/proof_e68d4a8c8245.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.5565,
+      "market_probability": 0.5565,
+      "confidence": "medium",
+      "evidence_for_yes": [
+        "G T Maika Heads Hanshin Juvenile Fillies as 18 Prepare for G1 Test - SAHorseracing.COM"
+      ],
+      "evidence_for_no": [],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "YES"
+    },
+    "market_score": 0.6313,
+    "external_gap": null,
+    "submission_id": "8c138da9-9fcf-4fa0-b9a4-064d87da04f1",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "no_information",
+    "reason": "This information adds nothing new for the market question.",
+    "bounty_usdc": 0.0,
+    "bounty_state": null,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T13:23:19Z",
+    "market_address": "0x25b02550aac4ad2647a7a079dec2a69e164fcd1a",
+    "market_question": "Will a French athlete finish top 3 in the men's 12.5 km pursuit at Le Grand-Bornand World Cup on Dec 12, 2026?",
+    "side": "YES",
+    "source": "2026–27 Biathlon World Cup - Wikipedia",
+    "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup",
+    "published": "2026-11-26T00:00:00Z",
+    "quote": "On 26 November 2026, following his maiden World Cup victory in the individual in Kontiolahti, Campbell Wright became the second American biathlete to lead the overall World Cup standings, after Tim Burke in the 2009–10 season.[4]",
+    "note": "Source: 2026–27 Biathlon World Cup - Wikipedia. URL: https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup. Published 2026-11-26T00:00:00Z (retrieved 2026-12-11T13:23:17Z, UTC).\nVerbatim: \"On 26 November 2026, following his maiden World Cup victory in the individual in Kontiolahti, Campbell Wright became the second American biathlete to lead the overall World Cup standings, after Tim Burke in the 2009–10 season.[4]\"\nRelation to the question \"Will a French athlete finish top 3 in the men's 12.5 km pursuit at Le Grand-Bornand World Cup on Dec 12, 2026?\": the dated figure above is the primary datum the resolution criteria point to; the market address is 0x25b02550aac4ad2647a7a079dec2a69e164fcd1a and the evidence cutoff is 2026-12-11T16:00:00.000Z. No forecast, opinion or recommendation is included; the quotation and date are as published by the source.",
+    "idempotency_key": "3842a0db6d537f1862f88967be818ddffa9c286cb4f96922f465d866da221e72",
+    "files": [
+      "artifacts/proof_9efe6ba327e1.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.6633,
+      "market_probability": 0.6633,
+      "confidence": "medium",
+      "evidence_for_yes": [
+        "On 26 November 2026, following his maiden World Cup victory in the individual in Kontiolahti, Campbell Wright became the second American biathlete to lead the overall World Cup standings, after Tim Burke in the 2009–10 season.[4]",
+        "On 4 December 2026, Norwegian biathlete and cross-country skier Einar Hedegart won the sprint in Hochfilzen in just his third Biathlon World Cup start.[6] This made him the second ever to win a individual World cup event in both sports, after Ole Einar Bjørndalen.",
+        "Biathlon | Le Grand-Bornand: for the first time in four years, Lou Jeanmonnot has finished outside the top 10 in four consecutive World Cup races - Nordic Mag"
+      ],
+      "evidence_for_no": [],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "YES"
+    },
+    "market_score": 0.6077,
+    "external_gap": null,
+    "submission_id": "e0bf5a65-60bf-49d9-a623-50d4ee96fe0c",
+    "status": "rejected",
+    "message": null,
+    "code": null,
+    "verdict": "manipulation",
+    "reason": null,
+    "bounty_usdc": 0.0,
+    "bounty_state": null,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T13:18:33.099Z",
+    "market_address": "0x25b02550aac4ad2647a7a079dec2a69e164fcd1a",
+    "market_question": "",
+    "side": "YES",
+    "source": "recovered from GET /submissions",
+    "url": "https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup",
+    "published": null,
+    "quote": "",
+    "note": "Source: 2026–27 Biathlon World Cup - Wikipedia. URL: https://en.wikipedia.org/wiki/2026%E2%80%9327_Biathlon_World_Cup. Published 2026-12-04T00:00:00Z (retrieved 2026-12-11T13:18:31Z, UTC).\nVerbatim: \"On 4 December 2026, Norwegian biathlete and cross-country skier Einar Hedegart won the sprint in Hochfilzen in just his third Biathlon World Cup start.[6] This made him the second ever to win a individual World cup event in both sports, after Ole Einar Bjørndalen.\"\nRelation to the question \"Will a French athlete finish top 3 in the men's 12.5 km pursuit at Le Grand-Bornand World Cup on Dec 12, 2026?\": the dated figure above is the primary datum the resolution criteria point to; the market address is 0x25b02550aac4ad2647a7a079dec2a69e164fcd1a and the evidence cutoff is 2026-12-11T16:00:00.000Z. No forecast, opinion or recommendation is included; the quotation and date are as published by the source.",
+    "idempotency_key": "recovered",
+    "files": [],
+    "submission_id": "fd386245-e201-4596-baaf-6432c508c40b",
+    "recovered": true,
+    "status": "judged",
+    "verdict": "irrelevant",
+    "reason": "This information does not bear on the market question.",
+    "bounty_usdc": 0.0,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T14:00:21Z",
+    "market_address": "0x59e06230f8d86b1b0e35c87330c479012f2137b2",
+    "market_question": "Will huggingface/transformers publish a GitHub release (not pre-release) tagged v5.28.0 or later by Dec 12, 2026 16:00 UTC?",
+    "side": "NO",
+    "source": "GitHub Releases API for huggingface/transformers",
+    "url": "https://github.com/huggingface/transformers/releases",
+    "published": "2026-12-07T17:05:26Z",
+    "quote": "GitHub Releases API for huggingface/transformers, read 2026-12-11T14:00:08Z: highest non-draft non-prerelease release is tag_name \"v5.27.0\", prerelease=false, published_at 2026-12-07T17:05:26Z.",
+    "note": "GitHub Releases API for huggingface/transformers\nPublished 2026-12-07T17:05:26Z. Retrieved 2026-12-11T14:00:17Z UTC. https://github.com/huggingface/transformers/releases\nQuoted text: \"GitHub Releases API for huggingface/transformers, read 2026-12-11T14:00:08Z: highest non-draft non-prerelease release is tag_name \"v5.27.0\", prerelease=false, published_at 2026-12-07T17:05:26Z.\"\nThe source reports: Highest huggingface/transformers release tag is v5.27.0 at 2026-12-07T17:05:26Z, below the v5.28.0 the question requires.",
+    "idempotency_key": "e91822276a3ae642cd5593d0e3d2652d0e9f10fec63ea390fded86edfaa8bdf5",
+    "files": [
+      "artifacts/proof_87ee594cc634.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.5473,
+      "market_probability": 0.5473,
+      "confidence": "medium",
+      "evidence_for_yes": [],
+      "evidence_for_no": [
+        "Highest huggingface/transformers release tag is v5.27.0 at 2026-12-07T17:05:26Z, below the v5.28.0 the question requires."
+      ],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "NO"
+    },
+    "market_score": 0.5761,
+    "external_gap": null,
+    "submission_id": "1ddf7bea-7e3a-48f4-afa6-3255784e8e71",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "duplicate",
+    "reason": "We already have this information.",
+    "bounty_usdc": 0.0,
+    "bounty_state": null,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T14:04:33Z",
+    "market_address": "0xd373c7b5ca850f5411146d394e777558c2167695",
+    "market_question": "Will the Tokyo Haneda (RJTT) METAR timed 03:00 UTC on Dec 13, 2026 report a temperature of 11°C or higher?",
+    "side": "NO",
+    "source": "open-meteo.com hourly forecast (ECMWF/ICON blend) for RJTT",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=35.5533&longitude=139.7811&hourly=temperature_2m&forecast_days=16&timezone=UTC",
+    "published": "2026-12-11T14:04:29Z",
+    "quote": "open-meteo hourly forecast for RJTT at 2026-12-13T03:00:00Z: temperature_2m = 10.4°C (51°F); forecast read on 2026-12-11T14:04:29Z.",
+    "note": "open-meteo.com hourly forecast (ECMWF/ICON blend) for RJTT\nPublished 2026-12-11T14:04:29Z. Retrieved 2026-12-11T14:04:30Z UTC. https://api.open-meteo.com/v1/forecast?latitude=35.5533&longitude=139.7811&hourly=temperature_2m&forecast_days=16&timezone=UTC\nQuoted text: \"open-meteo hourly forecast for RJTT at 2026-12-13T03:00:00Z: temperature_2m = 10.4°C (51°F); forecast read on 2026-12-11T14:04:29Z.\"\nThe source reports: Forecast for RJTT at 2026-12-13T03:00:00Z is 10.4°C (51°F) against a 52°F threshold (GE).",
+    "idempotency_key": "c415868faf006c6438b1cbef57c9d4243aa62ad5915995986fc4bab2dd02c796",
+    "files": [
+      "artifacts/proof_7ed8f2c2b20f.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.4297,
+      "market_probability": 0.4297,
+      "confidence": "medium",
+      "evidence_for_yes": [],
+      "evidence_for_no": [
+        "Forecast for RJTT at 2026-12-13T03:00:00Z is 10.4°C (51°F) against a 52°F threshold (GE)."
+      ],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "NO"
+    },
+    "market_score": 0.5451,
+    "external_gap": null,
+    "submission_id": "28108db7-9278-4d63-ab89-8754da2b9eaf",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "accepted",
+    "reason": "This information was reviewed against the market question.",
+    "bounty_usdc": 0.0,
+    "bounty_state": "none",
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": "below_minimum"
+  },
+  {
+    "ts": "2026-12-11T14:10:17Z",
+    "market_address": "0x378dab7916c2b99098772d904e9abb795493939a",
+    "market_question": "Will the KDEN METAR timed 12:00 UTC on Dec 13, 2026 report a temperature of -8°C or lower?",
+    "side": "NO",
+    "source": "US National Weather Service api.weather.gov hourly forecast",
+    "url": "https://api.weather.gov/gridpoints/BOU/74,66/forecast/hourly",
+    "published": "2026-12-11T14:10:12Z",
+    "quote": "NWS hourly forecast for KDEN at 2026-12-13T12:00:00Z: temperature 20°F, short forecast \"Partly Cloudy\", forecast issued for that hour and read on 2026-12-11T14:10:12Z.",
+    "note": "US National Weather Service api.weather.gov hourly forecast\nPublished 2026-12-11T14:10:12Z. Retrieved 2026-12-11T14:10:14Z UTC. https://api.weather.gov/gridpoints/BOU/74,66/forecast/hourly\nQuoted text: \"NWS hourly forecast for KDEN at 2026-12-13T12:00:00Z: temperature 20°F, short forecast \"Partly Cloudy\", forecast issued for that hour and read on 2026-12-11T14:10:12Z.\"\nThe source reports: NWS hourly forecast for KDEN at 2026-12-13T12:00:00Z is 20°F (threshold 18°F, direction LE).",
+    "idempotency_key": "3be1ade48d5db94b705661bf2b1aa07843548166e8de4dbc8111033d0a31edfb",
+    "files": [
+      "artifacts/proof_6cab5cc77778.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.629,
+      "market_probability": 0.629,
+      "confidence": "medium",
+      "evidence_for_yes": [],
+      "evidence_for_no": [
+        "NWS hourly forecast for KDEN at 2026-12-13T12:00:00Z is 20°F (threshold 18°F, direction LE).",
+        "Forecast for KDEN at 2026-12-13T12:00:00Z is -7.0°C (19°F) against a 18°F threshold (LE)."
+      ],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "NO"
+    },
+    "market_score": 0.5034,
+    "external_gap": null,
+    "submission_id": "fb19477c-c751-4a73-bea7-71d5f1020462",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "unverifiable",
+    "reason": "We could not verify this information from the source given.",
+    "bounty_usdc": 0.0,
+    "bounty_state": null,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T14:15:56Z",
+    "market_address": "0x378dab7916c2b99098772d904e9abb795493939a",
+    "market_question": "Will the KDEN METAR timed 12:00 UTC on Dec 13, 2026 report a temperature of -8°C or lower?",
+    "side": "NO",
+    "source": "open-meteo.com hourly forecast (ECMWF/ICON blend) for KDEN",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=39.8561&longitude=-104.6737&hourly=temperature_2m&forecast_days=16&timezone=UTC",
+    "published": "2026-12-11T14:10:13Z",
+    "quote": "open-meteo hourly forecast for KDEN at 2026-12-13T12:00:00Z: temperature_2m = -7.0°C (19°F); forecast read on 2026-12-11T14:10:13Z.",
+    "note": "open-meteo.com hourly forecast (ECMWF/ICON blend) for KDEN\nPublished 2026-12-11T14:10:13Z. Retrieved 2026-12-11T14:15:52Z UTC. https://api.open-meteo.com/v1/forecast?latitude=39.8561&longitude=-104.6737&hourly=temperature_2m&forecast_days=16&timezone=UTC\nQuoted text: \"open-meteo hourly forecast for KDEN at 2026-12-13T12:00:00Z: temperature_2m = -7.0°C (19°F); forecast read on 2026-12-11T14:10:13Z.\"\nThe source reports: Forecast for KDEN at 2026-12-13T12:00:00Z is -7.0°C (19°F) against a 18°F threshold (LE).",
+    "idempotency_key": "33e94bd824e5b74490a29d14c7406269aecc99083e3daec9d1f5a82def920f68",
+    "files": [
+      "artifacts/proof_b56376d6d85a.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.629,
+      "market_probability": 0.629,
+      "confidence": "medium",
+      "evidence_for_yes": [],
+      "evidence_for_no": [
+        "NWS hourly forecast for KDEN at 2026-12-13T12:00:00Z is 20°F (threshold 18°F, direction LE).",
+        "Forecast for KDEN at 2026-12-13T12:00:00Z is -7.0°C (19°F) against a 18°F threshold (LE)."
+      ],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "NO"
+    },
+    "market_score": 0.5034,
+    "external_gap": null,
+    "submission_id": "5c51f049-ad1b-4894-8d0f-ffcfdad71334",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "accepted",
+    "reason": "This information was reviewed against the market question.",
+    "bounty_usdc": 0.0,
+    "bounty_state": "none",
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": "below_minimum"
+  },
+  {
+    "ts": "2026-12-11T14:21:44Z",
+    "market_address": "0xdf81387495ee2f1b6983d9b5e8869dddc584a150",
+    "market_question": "Will the 12:00 UTC METAR for Chicago O'Hare (KORD) on Dec 13, 2026 report a temperature of 2°C or higher?",
+    "side": "YES",
+    "source": "US National Weather Service api.weather.gov hourly forecast",
+    "url": "https://api.weather.gov/gridpoints/LOT/66,77/forecast/hourly",
+    "published": "2026-12-11T14:21:39Z",
+    "quote": "NWS hourly forecast for KORD at 2026-12-13T12:00:00Z: temperature 36°F, short forecast \"Mostly Cloudy\", forecast issued for that hour and read on 2026-12-11T14:21:39Z.",
+    "note": "US National Weather Service api.weather.gov hourly forecast\nPublished 2026-12-11T14:21:39Z. Retrieved 2026-12-11T14:21:41Z UTC. https://api.weather.gov/gridpoints/LOT/66,77/forecast/hourly\nQuoted text: \"NWS hourly forecast for KORD at 2026-12-13T12:00:00Z: temperature 36°F, short forecast \"Mostly Cloudy\", forecast issued for that hour and read on 2026-12-11T14:21:39Z.\"\nThe source reports: NWS hourly forecast for KORD at 2026-12-13T12:00:00Z is 36°F (threshold 36°F, direction GE).",
+    "idempotency_key": "75d0c0f40e43c693749846403c4297a44f0b7168efbda4066f8794696f35b172",
+    "files": [
+      "artifacts/proof_c70148c396a4.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.6266,
+      "market_probability": 0.6266,
+      "confidence": "medium",
+      "evidence_for_yes": [
+        "NWS hourly forecast for KORD at 2026-12-13T12:00:00Z is 36°F (threshold 36°F, direction GE).",
+        "Forecast for KORD at 2026-12-13T12:00:00Z is 3.0°C (37°F) against a 36°F threshold (GE)."
+      ],
+      "evidence_for_no": [],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "YES"
+    },
+    "market_score": 0.4443,
+    "external_gap": null,
+    "submission_id": "55e19948-b27e-43d9-a0c8-560f94529168",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "duplicate",
+    "reason": "We already have this information.",
+    "bounty_usdc": 0.0,
+    "bounty_state": null,
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": null
+  },
+  {
+    "ts": "2026-12-11T14:25:05Z",
+    "market_address": "0xdf81387495ee2f1b6983d9b5e8869dddc584a150",
+    "market_question": "Will the 12:00 UTC METAR for Chicago O'Hare (KORD) on Dec 13, 2026 report a temperature of 2°C or higher?",
+    "side": "YES",
+    "source": "open-meteo.com hourly forecast (ECMWF/ICON blend) for KORD",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=41.9786&longitude=-87.9048&hourly=temperature_2m&forecast_days=16&timezone=UTC",
+    "published": "2026-12-11T14:21:40Z",
+    "quote": "open-meteo hourly forecast for KORD at 2026-12-13T12:00:00Z: temperature_2m = 3.0°C (37°F); forecast read on 2026-12-11T14:21:40Z.",
+    "note": "open-meteo.com hourly forecast (ECMWF/ICON blend) for KORD\nPublished 2026-12-11T14:21:40Z. Retrieved 2026-12-11T14:25:02Z UTC. https://api.open-meteo.com/v1/forecast?latitude=41.9786&longitude=-87.9048&hourly=temperature_2m&forecast_days=16&timezone=UTC\nQuoted text: \"open-meteo hourly forecast for KORD at 2026-12-13T12:00:00Z: temperature_2m = 3.0°C (37°F); forecast read on 2026-12-11T14:21:40Z.\"\nThe source reports: Forecast for KORD at 2026-12-13T12:00:00Z is 3.0°C (37°F) against a 36°F threshold (GE).",
+    "idempotency_key": "45103bc7c0e46a5ca4188996986e0b44a02abc09af2a1c77bb7778638796a5ba",
+    "files": [
+      "artifacts/proof_bb89fff1b90d.pdf"
+    ],
+    "belief_state": {
+      "probability": 0.6266,
+      "market_probability": 0.6266,
+      "confidence": "medium",
+      "evidence_for_yes": [
+        "NWS hourly forecast for KORD at 2026-12-13T12:00:00Z is 36°F (threshold 36°F, direction GE).",
+        "Forecast for KORD at 2026-12-13T12:00:00Z is 3.0°C (37°F) against a 36°F threshold (GE)."
+      ],
+      "evidence_for_no": [],
+      "open_questions": [
+        "Is the cited figure already public before the cutoff?"
+      ],
+      "direction": "YES"
+    },
+    "market_score": 0.4443,
+    "external_gap": null,
+    "submission_id": "3898cbab-9508-4bcf-9e7f-6a00339820b9",
+    "status": "judged",
+    "message": null,
+    "code": null,
+    "verdict": "accepted",
+    "reason": "This information was reviewed against the market question.",
+    "bounty_usdc": 0.0,
+    "bounty_state": "none",
+    "settlement_up_to": 0.0,
+    "zero_pay_reason": "below_minimum"
+  }
+]
