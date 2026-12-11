@@ -60,45 +60,24 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def similarity(qa, qb):
-    """Score whether two market questions describe the same event."""
-    a, b = fingerprint(qa), fingerprint(qb)
-    if a["has_vs"] != b["has_vs"]:
-        return 0.0, "match-vs-tournament"
-    if a["sport"] and b["sport"] and a["sport"] != b["sport"]:
-        return 0.0, "different sport"
-    if a["year"] and b["year"] and a["year"] != b["year"]:
-        return 0.0, "different year"
-    overlap = a["words"] & b["words"]
-    action_match = a["action"] and a["action"] == b["action"]
-    if len(overlap) >= 2:
-        pass
-    elif len(overlap) == 1 and action_match:
-        pass
-    else:
-        return 0.0, "insufficient overlap"
-    base = len(overlap) / max(1, min(len(a["words"]), len(b["words"])))
-    score = base * 0.55 + (0.35 if action_match else 0.0) + (0.1 if len(overlap) >= 3 else 0.0)
-    return min(score, 1.0), "shared: " + ",".join(sorted(overlap)[:3])
+def external_universe():
+    http = Http()
+    out = []
+    for name, url, loc in (("polymarket", POLY_URL, "question"), ("manifold", MANIFOLD_URL, "question")):
+        try:
+            data, _, _ = http.json("GET", url, timeout=25, retries=1)
+        except Exception as exc:
+            log("external %s unavailable: %s" % (name, exc))
+            continue
+        rows = data if isinstance(data, list) else data.get("data", [])
+        for row in rows:
+            q = row.get(loc) or row.get("title") or ""
+            price = extract_price(row)
+            if q and price is not None:
+                out.append({"platform": name, "question": q, "price": price})
+        log("external %s: %d usable markets" % (name, len(rows)))
+    return out
 
 
-def extract_price(m):
-    """Read a YES price from a Polymarket or Manifold row, or None."""
-    for key in ("probability", "yes_price", "bestBid", "lastPrice", "lastTradePrice"):
-        v = m.get(key)
-        if isinstance(v, (int, float)) and v > 0:
-            return v / 100.0 if v > 1 else float(v)
-    prices = m.get("outcomePrices")
-    if isinstance(prices, str):
-        try:
-            prices = json.loads(prices)
-        except ValueError:
-            prices = None
-    if isinstance(prices, list) and prices:
-        try:
-            v = float(prices[0])
-            if 0 < v <= 1:
-                return v
-        except (TypeError, ValueError):
-            pass
-    return None
+def subject_words(q):
+    return {w for w in tokens(q) if len(w) > 3 and w not in ACTIONS and not w.isdigit()}
