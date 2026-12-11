@@ -60,19 +60,67 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def write_json(path, data):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+class Http:
+    def __init__(self, ua=None):
+        self.ua = ua or os.environ.get("DELPHI_USER_AGENT") or DEFAULT_UA
+
+    def request(self, method, url, headers=None, data=None, timeout=30, retries=3):
+        hdrs = {"User-Agent": self.ua, "Accept": "*/*"}
+        if headers:
+            hdrs.update(headers)
+        last = None
+        for attempt in range(retries + 1):
+            req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    body = resp.read()
+                    return resp.status, body, dict(resp.headers)
+            except urllib.error.HTTPError as exc:
+                body = exc.read() if hasattr(exc, "read") else b""
+                hdrs_out = dict(exc.headers) if exc.headers else {}
+                if exc.code == 429 or exc.code >= 500:
+                    wait = 2 ** attempt
+                    ra = hdrs_out.get("Retry-After") or hdrs_out.get("retry-after")
+                    if ra and str(ra).isdigit():
+                        wait = min(int(ra), 60)
+                    last = ApiError(exc.code, "http_error", body[:400], hdrs_out)
+                    if attempt < retries:
+                        log("HTTP %s from %s, retry in %ss" % (exc.code, url.split("?")[0], wait))
+                        time.sleep(wait)
+                        continue
+                raise ApiError(exc.code, "http_error", body[:800], hdrs_out)
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                last = exc
+                if attempt < retries:
+                    time.sleep(1 + attempt * 2)
+                    continue
+                raise
+        raise last  # pragma: no cover
+
+    def json(self, method, url, headers=None, data=None, timeout=30, retries=3):
+        status, body, hdrs = self.request(method, url, headers, data, timeout, retries)
+        try:
+            return json.loads(body.decode("utf-8", "replace")), status, hdrs
+        except ValueError:
+            raise ApiError(status, "invalid_json", body[:300], hdrs)
 
 
-# --------------------------------------------------------------------------- http
+def build_multipart(fields, files):
+    """fields: [(name, value)]; files: [(name, filename, content_type, bytes)]."""
+    boundary = "----delphi" + hashlib.sha256(os.urandom(16)).hexdigest()[:24]
+    out = bytearray()
+    for name, value in fields:
+        out += ("--%s\r\n" % boundary).encode()
+        out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % name).encode()
+        out += str(value).encode("utf-8") + b"\r\n"
+    for name, filename, ctype, blob in files:
+        out += ("--%s\r\n" % boundary).encode()
+        out += ('Content-Disposition: form-data; name="%s"; filename="%s"\r\n'
+                % (name, filename)).encode()
+        out += ("Content-Type: %s\r\n\r\n" % ctype).encode()
+        out += blob + b"\r\n"
+    out += ("--%s--\r\n" % boundary).encode()
+    return bytes(out), "multipart/form-data; boundary=%s" % boundary
 
-class ApiError(Exception):
-    def __init__(self, status, code="", body=None, headers=None):
-        self.status = status
-        self.code = code
-        self.body = body
-        self.headers = headers or {}
-        super().__init__("HTTP %s %s" % (status, code))
+
+# --------------------------------------------------------------------------- delphi client
