@@ -60,60 +60,33 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def salient_overlap(question, text):
-    return len(set(tokens(question)) & set(tokens(text)))
+def belief_state(market, candidates):
+    """Belief state for one market: prior, directional evidence and open question."""
+    yes = market.get("_yes", 0.5)
+    for_ = [c["claim"] for c in candidates if c.get("side") == "YES"][:3]
+    against = [c["claim"] for c in candidates if c.get("side") == "NO"][:3]
+    return {
+        "probability": round(yes, 4),
+        "market_probability": round(yes, 4),
+        "confidence": "medium" if candidates else "low",
+        "evidence_for_yes": for_,
+        "evidence_for_no": against,
+        "open_questions": ["Is the cited figure already public before the cutoff?"],
+        "direction": candidates[0].get("side") if candidates else None,
+    }
 
 
-class Gate:
-    """Evidence gate: dated, specific, non-redundant, one side per market."""
+# --------------------------------------------------------------------------- stage 3: capture
 
-    def __init__(self, state, audit):
-        self.state = state
-        self.audit = audit
-        self.seen = set(state.get("fact_signatures", []))
+CHROME_CANDIDATES = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    os.path.expanduser("~/Library/Caches/ms-playwright/chromium-1217/chrome-mac/Chromium.app/Contents/MacOS/Chromium"),
+]
 
-    def fact_signature(self, market, ev):
-        base = " ".join(sorted(set(re.findall(r"[a-z0-9]+", ev["quote"].lower()))))
-        return hashlib.sha256((market["address"] + "|" + base).encode()).hexdigest()
 
-    def evaluate(self, market, ev):
-        addr = market["address"]
-        reasons = []
-        quote = ev.get("quote") or ""
-        if len(quote) < 50:
-            reasons.append("quote too short")
-        if not re.search(r"\d", quote):
-            reasons.append("no figure in quote")
-        pub = parse_ts(ev.get("published"))
-        if not pub:
-            reasons.append("no publication date")
-        elif market.get("_cutoff") and pub > market["_cutoff"]:
-            reasons.append("published after evidence cutoff")
-        if salient_overlap(market["question"], quote) < 1:
-            reasons.append("no shared subject with the question")
-        sig = self.fact_signature(market, ev)
-        if sig in self.seen:
-            reasons.append("already submitted by this agent")
-
-        prior_notes = [r.get("note", "") for r in self.audit if r.get("market_address") == addr]
-        current = set(tokens(quote))
-        for note in prior_notes:
-            other = set(tokens(note))
-            if other and len(current & other) / max(1, len(current | other)) > 0.55:
-                reasons.append("too similar to our prior submission on this market")
-                break
-
-        locked = (self.state.get("sides") or {}).get(addr)
-        if locked and locked != ev.get("side"):
-            reasons.append("direction lock is %s, evidence says %s" % (locked, ev.get("side")))
-
-        if reasons:
-            return False, sig, "; ".join(reasons)
-        return True, sig, "pass"
-
-    def lock_side(self, market, side):
-        self.state.setdefault("sides", {})[market["address"]] = side
-
-    def mark_used(self, sig):
-        self.seen.add(sig)
-        self.state["fact_signatures"] = sorted(self.seen)
+def find_chrome():
+    for path in CHROME_CANDIDATES:
+        if os.path.exists(path):
+            return path
+    return None
