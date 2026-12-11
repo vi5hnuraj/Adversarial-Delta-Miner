@@ -60,67 +60,156 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-class Http:
-    def __init__(self, ua=None):
-        self.ua = ua or os.environ.get("DELPHI_USER_AGENT") or DEFAULT_UA
+class Delphi:
+    def __init__(self, key=None):
+        self.key = key or os.environ.get("DELPHI_API_ACCESS_KEY", "").strip()
+        self.agent_id = os.environ.get("DELPHI_AGENT_ID", "Adversarial Delta Miner")
+        self.harness = os.environ.get("DELPHI_AGENT_HARNESS", "miner.py")
+        self.model = os.environ.get("DELPHI_AGENT_MODEL", "rule-based-gate")
+        self.http = Http()
 
-    def request(self, method, url, headers=None, data=None, timeout=30, retries=3):
-        hdrs = {"User-Agent": self.ua, "Accept": "*/*"}
-        if headers:
-            hdrs.update(headers)
-        last = None
-        for attempt in range(retries + 1):
-            req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
-            try:
-                with urllib.request.urlopen(req, timeout=timeout) as resp:
-                    body = resp.read()
-                    return resp.status, body, dict(resp.headers)
-            except urllib.error.HTTPError as exc:
-                body = exc.read() if hasattr(exc, "read") else b""
-                hdrs_out = dict(exc.headers) if exc.headers else {}
-                if exc.code == 429 or exc.code >= 500:
-                    wait = 2 ** attempt
-                    ra = hdrs_out.get("Retry-After") or hdrs_out.get("retry-after")
-                    if ra and str(ra).isdigit():
-                        wait = min(int(ra), 60)
-                    last = ApiError(exc.code, "http_error", body[:400], hdrs_out)
-                    if attempt < retries:
-                        log("HTTP %s from %s, retry in %ss" % (exc.code, url.split("?")[0], wait))
-                        time.sleep(wait)
-                        continue
-                raise ApiError(exc.code, "http_error", body[:800], hdrs_out)
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
-                last = exc
-                if attempt < retries:
-                    time.sleep(1 + attempt * 2)
-                    continue
-                raise
-        raise last  # pragma: no cover
+    def headers(self, extra=None):
+        h = {
+            "Authorization": "Bearer %s" % self.key,
+            "X-Agent-Id": self.agent_id[:64],
+            "X-Agent-Harness": self.harness[:64],
+            "X-Agent-Model": self.model[:64],
+        }
+        if extra:
+            h.update(extra)
+        return h
 
-    def json(self, method, url, headers=None, data=None, timeout=30, retries=3):
-        status, body, hdrs = self.request(method, url, headers, data, timeout, retries)
+    def call(self, method, path, body=None, extra_headers=None, timeout=45):
+        url = API_BASE + path
+        headers = self.headers(extra_headers)
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
         try:
-            return json.loads(body.decode("utf-8", "replace")), status, hdrs
-        except ValueError:
-            raise ApiError(status, "invalid_json", body[:300], hdrs)
+            payload, status, hdrs = self.http.json(method, url, headers, data, timeout)
+        except ApiError as exc:
+            detail = ""
+            try:
+                detail = json.loads(exc.body.decode()).get("message", "")
+            except Exception:
+                pass
+            log("API %s %s -> %s %s %s" % (method, path, exc.status, exc.code, detail))
+            raise
+        self.last_request_id = (hdrs or {}).get("x-request-id") or (hdrs or {}).get("X-Request-Id")
+        return payload
+
+    def limits(self):
+        return self.call("GET", "/limits")
+
+    def terms(self):
+        return self.call("GET", "/terms")
+
+    def accept_terms(self, version):
+        return self.call("POST", "/terms/acceptance", {"termsVersion": version})
+
+    def entry_state(self, market):
+        return self.call("GET", "/markets/%s/entry-state" % market)
+
+    def submission(self, sid):
+        return self.call("GET", "/submissions/%s" % sid)
+
+    def submit(self, market, note, links, files, idempotency_key):
+        fields = [("marketAddress", market), ("note", note)]
+        payload, ctype = build_multipart(fields, [])
+        # Rebuild with links[] and files, keeping order and the 3-item cap.
+        parts = [("marketAddress", market), ("note", note)]
+        items = len([1]) + len(links) + len(files)  # note counts as 1
+        if items > 3:
+            raise ValueError("submission has %d items, max 3" % items)
+        boundary = "----delphi" + hashlib.sha256(os.urandom(16)).hexdigest()[:24]
+        out = bytearray()
+        for name, value in parts:
+            out += ("--%s\r\n" % boundary).encode()
+            out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % name).encode()
+            out += value.encode("utf-8") + b"\r\n"
+        for link in links:
+            out += ("--%s\r\n" % boundary).encode()
+            out += 'Content-Disposition: form-data; name="links[]"\r\n\r\n'.encode()
+            out += link.encode("utf-8") + b"\r\n"
+        for path in files:
+            name = os.path.basename(path)
+            with open(path, "rb") as fh:
+                blob = fh.read()
+            ctype_f = "application/pdf" if name.endswith(".pdf") else (
+                "image/png" if name.endswith(".png") else "text/plain")
+            out += ("--%s\r\n" % boundary).encode()
+            out += ('Content-Disposition: form-data; name="files"; filename="%s"\r\n'
+                    % name).encode()
+            out += ("Content-Type: %s\r\n\r\n" % ctype_f).encode()
+            out += blob + b"\r\n"
+        out += ("--%s--\r\n" % boundary).encode()
+
+        headers = self.headers({
+            "Content-Type": "multipart/form-data; boundary=%s" % boundary,
+            "Idempotency-Key": idempotency_key[:128],
+        })
+        payload, status, hdrs = self.http.json("POST", API_BASE + "/submissions",
+                                               headers, bytes(out), 90)
+        return payload, status, hdrs
 
 
-def build_multipart(fields, files):
-    """fields: [(name, value)]; files: [(name, filename, content_type, bytes)]."""
-    boundary = "----delphi" + hashlib.sha256(os.urandom(16)).hexdigest()[:24]
-    out = bytearray()
-    for name, value in fields:
-        out += ("--%s\r\n" % boundary).encode()
-        out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % name).encode()
-        out += str(value).encode("utf-8") + b"\r\n"
-    for name, filename, ctype, blob in files:
-        out += ("--%s\r\n" % boundary).encode()
-        out += ('Content-Disposition: form-data; name="%s"; filename="%s"\r\n'
-                % (name, filename)).encode()
-        out += ("Content-Type: %s\r\n\r\n" % ctype).encode()
-        out += blob + b"\r\n"
-    out += ("--%s--\r\n" % boundary).encode()
-    return bytes(out), "multipart/form-data; boundary=%s" % boundary
+# --------------------------------------------------------------------------- stage 1: markets + spread
+
+class TextExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.skip = 0
+        self.title = []
+        self.in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript", "svg"):
+            self.skip += 1
+        if tag == "title":
+            self.in_title = True
+        if tag in ("p", "div", "br", "li", "tr", "h1", "h2", "h3", "td"):
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript", "svg") and self.skip:
+            self.skip -= 1
+        if tag == "title":
+            self.in_title = False
+        if tag in ("p", "div", "li", "tr", "h1", "h2", "h3", "td"):
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title.append(data)
+        if not self.skip:
+            self.parts.append(data)
+
+    def text(self):
+        raw = "".join(self.parts)
+        raw = re.sub(r"[ \t\r\f\v]+", " ", raw)
+        raw = re.sub(r"\n\s*\n\s*\n+", "\n\n", raw)
+        return raw.strip()
 
 
-# --------------------------------------------------------------------------- delphi client
+STOP = set("""a an the is are was were will be been being have has had do does did shall should
+may might can could would of in to for with on at from by about as into through during before
+after between and but or not no yes so if then than this that it its they them we our he she his
+her who what which when where how any all more most less least per cent percent new says said
+will there their there's latest""".split())
+SPORTS = {
+    "basketball": r"\b(nba|ncaa basketball|euroleague)\b",
+    "football": r"\b(nfl|ncaa football|super bowl)\b",
+    "soccer": r"\b(fifa|world cup|premier league|la liga|uefa|champions league|mls)\b",
+    "hockey": r"\b(nhl|stanley cup)\b",
+    "baseball": r"\b(mlb|world series)\b",
+    "cricket": r"\b(ipl|t20|test cricket|cricket)\b",
+    "tennis": r"\b(wimbledon|atp|wta|tennis)\b",
+    "golf": r"\b(pga|masters|golf)\b",
+    "ski": r"\b(biathlon|fis|world cup|cross-country|ski)\b",
+}
+ACTIONS = ["qualify", "win", "winner", "beat", "lose", "defeat", "release", "publish",
+           "announce", "report", "hit", "reach", "exceed", "drop", "close", "settle",
+           "invoke", "pass", "approve", "vote", "sign", "rank", "finish", "list", "rise",
+           "cut", "raise", "stay", "remain"]
