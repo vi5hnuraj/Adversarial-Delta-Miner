@@ -60,21 +60,45 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def tokens(s):
-    s = re.sub(r"[^a-z0-9\s]", " ", str(s).lower())
-    return [w for w in s.split() if len(w) > 2 and w not in STOP]
+def similarity(qa, qb):
+    """Score whether two market questions describe the same event."""
+    a, b = fingerprint(qa), fingerprint(qb)
+    if a["has_vs"] != b["has_vs"]:
+        return 0.0, "match-vs-tournament"
+    if a["sport"] and b["sport"] and a["sport"] != b["sport"]:
+        return 0.0, "different sport"
+    if a["year"] and b["year"] and a["year"] != b["year"]:
+        return 0.0, "different year"
+    overlap = a["words"] & b["words"]
+    action_match = a["action"] and a["action"] == b["action"]
+    if len(overlap) >= 2:
+        pass
+    elif len(overlap) == 1 and action_match:
+        pass
+    else:
+        return 0.0, "insufficient overlap"
+    base = len(overlap) / max(1, min(len(a["words"]), len(b["words"])))
+    score = base * 0.55 + (0.35 if action_match else 0.0) + (0.1 if len(overlap) >= 3 else 0.0)
+    return min(score, 1.0), "shared: " + ",".join(sorted(overlap)[:3])
 
 
-def fingerprint(q):
-    low = str(q).lower()
-    year = re.search(r"\b(20\d{2})\b", low)
-    sport = next((k for k, p in SPORTS.items() if re.search(p, low)), None)
-    action = next((w for w in ACTIONS if w in low), None)
-    return {
-        "year": year.group(1) if year else None,
-        "sport": sport,
-        "action": action,
-        "words": set(tokens(low)),
-        "has_vs": bool(re.search(r"\bvs\b|\bversus\b|\bv\b", low)),
-        "raw": low,
-    }
+def extract_price(m):
+    """Read a YES price from a Polymarket or Manifold row, or None."""
+    for key in ("probability", "yes_price", "bestBid", "lastPrice", "lastTradePrice"):
+        v = m.get(key)
+        if isinstance(v, (int, float)) and v > 0:
+            return v / 100.0 if v > 1 else float(v)
+    prices = m.get("outcomePrices")
+    if isinstance(prices, str):
+        try:
+            prices = json.loads(prices)
+        except ValueError:
+            prices = None
+    if isinstance(prices, list) and prices:
+        try:
+            v = float(prices[0])
+            if 0 < v <= 1:
+                return v
+        except (TypeError, ValueError):
+            pass
+    return None
