@@ -60,98 +60,47 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def refresh(args):
-    """Re-read every submission receipt and update the audit (verdicts land later)."""
-    client = Delphi()
-    if not client.key:
-        log("DELPHI_API_ACCESS_KEY is empty")
-        return 2
-    audit = read_json(AUDIT_PATH, [])
-    by_id = {r.get("submission_id"): r for r in audit if r.get("submission_id")}
-    # Pick up submissions the local audit does not know about (for example after a crash).
-    try:
-        listing = client.call("GET", "/submissions?limit=100")
-    except ApiError:
-        listing = {}
-    rows = (listing.get("items") or listing.get("submissions") or listing.get("data") or []) \
-        if isinstance(listing, dict) else []
-    for row in rows:
-        sid = row.get("id")
-        if not sid or sid in by_id:
-            continue
-        try:
-            data = client.submission(sid)
-        except ApiError:
-            continue
-        line = (data.get("markets") or [{}])[0]
-        record = {
-            "ts": data.get("createdAt"), "market_address": line.get("marketAddress"),
-            "market_question": "", "side": None, "source": "recovered from GET /submissions",
-            "url": (data.get("links") or [""])[0], "published": None, "quote": "",
-            "note": data.get("note", ""), "idempotency_key": "recovered", "files": [],
-            "submission_id": sid, "recovered": True,
-            "status": data.get("status"), "verdict": line.get("verdict"),
-            "reason": line.get("reason"), "bounty_usdc": usdc(line.get("bounty")),
-            "settlement_up_to": usdc(line.get("settlementUpTo")),
-            "zero_pay_reason": line.get("zeroPayReason"),
-        }
-        audit.append(record)
-        log("recovered unrecorded submission %s (%s)" % (sid[:8], record["status"]))
-    changed = 0
-    for record in audit:
-        sid = record.get("submission_id")
-        if not sid:
-            continue
-        try:
-            data = client.submission(sid)
-        except ApiError as exc:
-            log("receipt %s failed: %s" % (sid[:8], exc.status))
-            continue
-        line = (data.get("markets") or [{}])[0]
-        new = {
-            "status": data.get("status"),
-            "verdict": line.get("verdict"),
-            "reason": line.get("reason"),
-            "bounty_usdc": usdc(line.get("bounty")),
-            "bounty_state": (line.get("bounty") or {}).get("state")
-            if isinstance(line.get("bounty"), dict) else None,
-            "settlement_up_to": usdc(line.get("settlementUpTo")),
-            "zero_pay_reason": line.get("zeroPayReason"),
-        }
-        if any(record.get(k) != v for k, v in new.items()):
-            record.update(new)
-            changed += 1
-        log("  %s %-9s %-12s %.4f USDC %s" % (sid[:8], new["status"], new["verdict"],
-                                              new["bounty_usdc"], new["zero_pay_reason"] or ""))
-    write_json(AUDIT_PATH, audit)
-    summary = judged_summary(audit)
-    log("updated %d receipt(s); %d judged across %d markets, %.4f USDC, eligible=%s"
-        % (changed, summary["judged"], summary["markets"], summary["earned_usdc"], summary["eligible"]))
+def main(argv=None):
+    load_env()
+    ap = argparse.ArgumentParser(description="Adversarial Delta & Screenshot Evidence Miner")
+    ap.add_argument("--doctor", action="store_true", help="check key, terms, limits")
+    ap.add_argument("--plan", action="store_true", help="rank open markets only")
+    ap.add_argument("--mine", action="store_true", help="run the three-stage pipeline")
+    ap.add_argument("--feedback", action="store_true", help="send technical feedback reports")
+    ap.add_argument("--refresh", action="store_true", help="re-read receipts and update the audit")
+    ap.add_argument("--accept-terms", action="store_true",
+                    help="accept the current Delphi terms (asks for confirmation first)")
+    ap.add_argument("--dry-run", action="store_true", help="build but do not send")
+    ap.add_argument("--no-external", action="store_true", help="skip Polymarket/Manifold")
+    ap.add_argument("--no-capture", action="store_true", help="skip screenshot/PDF")
+    ap.add_argument("--only", default="", help="comma separated market address prefixes or words")
+    ap.add_argument("--per-market", type=int, default=3)
+    ap.add_argument("--limit-markets", type=int, default=8)
+    ap.add_argument("--max-submissions", type=int, default=15)
+    args = ap.parse_args(argv)
+
+    if args.doctor:
+        return doctor()
+    if args.plan:
+        ranked = rank_markets(load_markets(), [] if args.no_external else external_universe())
+        for m in ranked:
+            gap = m.get("_gap")
+            print("%.3f  %-52s yes %.3f  pot %5.1f  %.1fh  %s"
+                  % (m["_score"], m["question"][:52], m["_yes"], m["_pot"], m["_hours"],
+                     ("ext %s %.3f" % (gap["platform"], gap["price"])) if gap else "no external match"))
+            print("       %s" % m["delphiUrl"])
+        return 0
+    if args.refresh:
+        return refresh(args)
+    if args.accept_terms:
+        return accept_terms()
+    if args.feedback:
+        return send_feedback(args)
+    if args.mine:
+        return mine(args)
+    ap.print_help()
     return 0
 
 
-def send_feedback(args):
-    wallet = os.environ.get("DELPHI_WALLET", "").strip()
-    key = os.environ.get("DELPHI_API_ACCESS_KEY", "").strip()
-    if not key or not re.fullmatch(r"0x[0-9a-fA-F]{40}", wallet or ""):
-        log("feedback needs DELPHI_API_ACCESS_KEY and DELPHI_WALLET (0x + 40 hex)")
-        return 2
-    http = Http()
-    sent = 0
-    for report in FEEDBACK_REPORTS[:3]:
-        body = {"wallet": wallet, "area": report["area"], "title": report["title"],
-                "text": report["text"], "topic": "agent-competition-evidence-mining"}
-        data = json.dumps(body).encode()
-        headers = {"x-api-key": key, "Content-Type": "application/json",
-                   "X-Agent-Id": os.environ.get("DELPHI_AGENT_ID", "adversarial-delta-miner")}
-        if args.dry_run:
-            log("DRY RUN feedback (%s): %s" % (report["area"], report["title"]))
-            sent += 1
-            continue
-        try:
-            payload, status, _ = http.json("POST", FEEDBACK_URL, headers, data, timeout=30)
-            log("feedback sent: %s" % payload.get("id"))
-            sent += 1
-        except ApiError as exc:
-            log("feedback failed: %s %s" % (exc.status, exc.code))
-    return 0 if sent else 1
+if __name__ == "__main__":
+    sys.exit(main())
