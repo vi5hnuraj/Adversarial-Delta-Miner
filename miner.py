@@ -60,59 +60,98 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def doctor():
+def refresh(args):
+    """Re-read every submission receipt and update the audit (verdicts land later)."""
     client = Delphi()
     if not client.key:
-        log("DELPHI_API_ACCESS_KEY is empty. Create a Mainnet key at https://api-access.delphi.fyi")
+        log("DELPHI_API_ACCESS_KEY is empty")
         return 2
+    audit = read_json(AUDIT_PATH, [])
+    by_id = {r.get("submission_id"): r for r in audit if r.get("submission_id")}
+    # Pick up submissions the local audit does not know about (for example after a crash).
     try:
-        limits = client.limits()
-    except ApiError as exc:
-        log("GET /limits failed: %s %s" % (exc.status, exc.code))
-        if exc.status == 404:
-            log("no evidence access yet: register on DoraHacks with your Delphi wallet, or wait 30 min")
-        return 1
-    print(json.dumps(limits, indent=2)[:1500])
-    terms = client.terms()
-    print("terms version=%s acceptedAt=%s url=%s"
-          % (terms.get("version"), terms.get("acceptedAt"), terms.get("url")))
-    if not terms.get("acceptedAt"):
-        log("terms not accepted: POST /v1/terms/acceptance with {\"termsVersion\": \"%s\"}"
-            % terms.get("version"))
+        listing = client.call("GET", "/submissions?limit=100")
+    except ApiError:
+        listing = {}
+    rows = (listing.get("items") or listing.get("submissions") or listing.get("data") or []) \
+        if isinstance(listing, dict) else []
+    for row in rows:
+        sid = row.get("id")
+        if not sid or sid in by_id:
+            continue
+        try:
+            data = client.submission(sid)
+        except ApiError:
+            continue
+        line = (data.get("markets") or [{}])[0]
+        record = {
+            "ts": data.get("createdAt"), "market_address": line.get("marketAddress"),
+            "market_question": "", "side": None, "source": "recovered from GET /submissions",
+            "url": (data.get("links") or [""])[0], "published": None, "quote": "",
+            "note": data.get("note", ""), "idempotency_key": "recovered", "files": [],
+            "submission_id": sid, "recovered": True,
+            "status": data.get("status"), "verdict": line.get("verdict"),
+            "reason": line.get("reason"), "bounty_usdc": usdc(line.get("bounty")),
+            "settlement_up_to": usdc(line.get("settlementUpTo")),
+            "zero_pay_reason": line.get("zeroPayReason"),
+        }
+        audit.append(record)
+        log("recovered unrecorded submission %s (%s)" % (sid[:8], record["status"]))
+    changed = 0
+    for record in audit:
+        sid = record.get("submission_id")
+        if not sid:
+            continue
+        try:
+            data = client.submission(sid)
+        except ApiError as exc:
+            log("receipt %s failed: %s" % (sid[:8], exc.status))
+            continue
+        line = (data.get("markets") or [{}])[0]
+        new = {
+            "status": data.get("status"),
+            "verdict": line.get("verdict"),
+            "reason": line.get("reason"),
+            "bounty_usdc": usdc(line.get("bounty")),
+            "bounty_state": (line.get("bounty") or {}).get("state")
+            if isinstance(line.get("bounty"), dict) else None,
+            "settlement_up_to": usdc(line.get("settlementUpTo")),
+            "zero_pay_reason": line.get("zeroPayReason"),
+        }
+        if any(record.get(k) != v for k, v in new.items()):
+            record.update(new)
+            changed += 1
+        log("  %s %-9s %-12s %.4f USDC %s" % (sid[:8], new["status"], new["verdict"],
+                                              new["bounty_usdc"], new["zero_pay_reason"] or ""))
+    write_json(AUDIT_PATH, audit)
+    summary = judged_summary(audit)
+    log("updated %d receipt(s); %d judged across %d markets, %.4f USDC, eligible=%s"
+        % (changed, summary["judged"], summary["markets"], summary["earned_usdc"], summary["eligible"]))
     return 0
 
 
-FEEDBACK_REPORTS = [
-    {
-        "area": "api",
-        "title": "Submission needs a machine-readable reason for a rejected multipart item",
-        "text": (
-            "We send note + one link + one PDF on POST /v1/submissions. When an item is refused, the "
-            "response says 200 rejected with a code but not which of the three items failed the check. "
-            "The documented 400 invalid_request names a field, but the 200 rejection path does not, so an "
-            "agent cannot repair and resend within its 3-slot budget. Request: add a `field` or `item` "
-            "key (note | links[] | files) to the 200 rejected body."
-        ),
-    },
-    {
-        "area": "docs",
-        "title": "Screenshot advice needs a note on headless capture",
-        "text": (
-            "The FAQ says to attach a screenshot showing the URL and date when a source blocks the judge's "
-            "fetch. Ordinary headless Chrome screenshots do not render the browser URL bar, so the advice "
-            "cannot be followed literally. We worked around it by printing a receipt page (URL, publication "
-            "date, retrieval time, verbatim quote) to PDF. Suggest documenting that a receipt page is "
-            "acceptable, or that the URL can be included in the note instead."
-        ),
-    },
-    {
-        "area": "markets",
-        "title": "Open market list does not expose our own submission count",
-        "text": (
-            "markets.json gives evidenceOpen and potsRemaining but not how many submissions this account "
-            "already used on each market. Planning needs a GET /markets/{market}/entry-state round trip per "
-            "market, which is slow when 8 markets close within hours. Suggest adding `submittedByAccount` "
-            "and `remainingOnMarket` to markets.json, or documenting a batch entry-state endpoint."
-        ),
-    },
-]
+def send_feedback(args):
+    wallet = os.environ.get("DELPHI_WALLET", "").strip()
+    key = os.environ.get("DELPHI_API_ACCESS_KEY", "").strip()
+    if not key or not re.fullmatch(r"0x[0-9a-fA-F]{40}", wallet or ""):
+        log("feedback needs DELPHI_API_ACCESS_KEY and DELPHI_WALLET (0x + 40 hex)")
+        return 2
+    http = Http()
+    sent = 0
+    for report in FEEDBACK_REPORTS[:3]:
+        body = {"wallet": wallet, "area": report["area"], "title": report["title"],
+                "text": report["text"], "topic": "agent-competition-evidence-mining"}
+        data = json.dumps(body).encode()
+        headers = {"x-api-key": key, "Content-Type": "application/json",
+                   "X-Agent-Id": os.environ.get("DELPHI_AGENT_ID", "adversarial-delta-miner")}
+        if args.dry_run:
+            log("DRY RUN feedback (%s): %s" % (report["area"], report["title"]))
+            sent += 1
+            continue
+        try:
+            payload, status, _ = http.json("POST", FEEDBACK_URL, headers, data, timeout=30)
+            log("feedback sent: %s" % payload.get("id"))
+            sent += 1
+        except ApiError as exc:
+            log("feedback failed: %s %s" % (exc.status, exc.code))
+    return 0 if sent else 1
