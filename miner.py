@@ -60,26 +60,24 @@ DEFAULT_UA = "delphi-evidence-miner/1.0 (+https://delphi.fyi; evidence mining ag
 
 # --------------------------------------------------------------------------- util
 
-def draft_note(ev, market):
-    """Plain, dated citation. No sentence may address the judge, the forecaster or the payout.
-
-    A note that tells the judge what to do is a `manipulation / instructions` verdict, which
-    does not count toward the 10-submission minimum.
-    """
-    quote = re.sub(r"\s+", " ", ev["quote"]).strip()
-    if len(quote) > 600:
-        quote = quote[:597].rsplit(" ", 1)[0] + "..."
-    claim = re.sub(r"\s+", " ", ev.get("claim") or "").strip()
-    if len(claim) > 400:
-        claim = claim[:397].rsplit(" ", 1)[0] + "..."
-    return (
-        "%s\nPublished %s. Retrieved %s UTC. %s\n"
-        "Quoted text: \"%s\"\n"
-        "The source reports: %s"
-        % (ev.get("source", "source"), ev.get("published", "unknown"), iso(utcnow()),
-           ev["url"], quote, claim or "the figure stated above.")
-    )
+def usdc(value):
+    """Receipt money fields are strings in base units, or objects like {amount, state}."""
+    if isinstance(value, dict):
+        value = value.get("amount")
+    try:
+        return float(value or 0) / 1e6
+    except (TypeError, ValueError):
+        return 0.0
 
 
-def idempotency_key(market, url, sig):
-    return hashlib.sha256(("%s|%s|%s" % (market["address"], url, sig)).encode()).hexdigest()
+def poll_submission(client, sid, timeout_s=300):
+    start = time.time()
+    wait = 10
+    while time.time() - start < timeout_s:
+        data = client.submission(sid)
+        status = data.get("status")
+        if status in ("judged", "rejected", "unmatched", "failed"):
+            return data
+        time.sleep(wait)
+        wait = min(wait + 10, 45)
+    return client.submission(sid)
