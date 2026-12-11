@@ -110,5 +110,5 @@ The prize minimum is 10 judged submissions across 3 or more markets, not countin
 `manipulation` verdict. After a run or a refresh the miner prints:
 
 ```
-summary: 12 judged submissions across 6 markets, 0.0312 USDC judgment reward, eligible=True
+summary: 12 judged submissions across 5 markets, 0.000000 USDC judgment reward, eligible=True
 ```
