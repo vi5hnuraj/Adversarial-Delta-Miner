@@ -1,5 +1,8 @@
 *.pyc
 .DS_Store
 .env
-miner_state.json
+.miner_cache/
 __pycache__/
+artifacts/
+miner_run*.log
+miner_state.json
